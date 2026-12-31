@@ -30,6 +30,9 @@ echo "============================================"
 echo "SLURM_JOB_ID       = ${SLURM_JOB_ID}"
 echo "SLURM_JOB_NODELIST = ${SLURM_JOB_NODELIST}"
 echo "SLURM_NNODES       = ${SLURM_NNODES}"
+echo "GPUS_PER_NODE      = ${GPUS_PER_NODE:-unset}"
+echo "MODEL_REPLICAS_PER_NODE = ${MODEL_REPLICAS_PER_NODE:-1}"
+echo "NPROC_PER_NODE     = ${NPROC_PER_NODE}"
 echo "MASTER_ADDR        = ${MASTER_ADDR}"
 echo "MASTER_PORT        = ${MASTER_PORT}"
 echo "REPO_ROOT          = ${REPO_ROOT}"
@@ -86,12 +89,9 @@ srun --nodes="${SLURM_NNODES}" \
     [[ -n "${ADAPTER_PATH_OVERRIDE:-}" && "${ADAPTER_PATH_OVERRIDE}" != "null" ]] && infer_args+=(--adapter-path "${ADAPTER_PATH_OVERRIDE}")
     [[ "${RESUME_OVERRIDE:-0}" == "1" || "${RESUME_OVERRIDE:-0}" == "true" || "${RESUME_OVERRIDE:-0}" == "True" || "${RESUME_OVERRIDE:-0}" == "TRUE" ]] && infer_args+=(--resume)
 
-    torchrun \
-      --nnodes="${SLURM_NNODES}" \
-      --nproc_per_node="${NPROC_PER_NODE}" \
-      --node_rank="${SLURM_PROCID}" \
-      --master_addr="${MASTER_ADDR}" \
-      --master_port="${MASTER_PORT}" \
+    # shellcheck source=/dev/null
+    source "${REPO_ROOT}/avlm/inference/common/utils/_torchrun_inference.sh"
+    avlm_torchrun_run_inference \
       "${REPO_ROOT}/avlm/inference/common/run_inference.py" \
       "${infer_args[@]}"
   ' &> "${LOG_FILE}"

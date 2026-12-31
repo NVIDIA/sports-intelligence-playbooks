@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+# Qwen3.5-4B AutoModel SFT inference — TEMPLATE ONLY (not used at runtime).
+# Copy to qwen35_4b_sft_local.yaml and point INFERENCE_CONFIG at the local file.
+
+inference_name: automodel_qwen35_4b_sft
+
+data_path: /path/to/eval.jsonl
+video_root: /path/to/videos
+base_output_dir: avlm/inference/outputs/
+
+model_name: qwen_hf
+model_path: avlm/training/automodel/sft/slurm/outputs/qwen35_4b_sft/checkpoints_n1_tp1_pp1_ep1/epoch_0_step_N
+hf_model_path: Qwen/Qwen3.5-4B
+
+include_audio: false
+reasoning: false
+mcq_format_hint: true
+max_new_tokens: 256
+video_decode: decord  # decord (CPU) or nvdec (GPU).
+video_fps: 2.0
+max_video_frames: 128
+cap_pixels_per_frame: true
+inference_batch_size: 1

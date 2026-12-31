@@ -7,6 +7,7 @@
 # Use nemotron_omni_automodel_lora_multinode.yaml for full training.
 
 recipe: avlm.training.automodel.training_data_processing.training_recipe.FinetuneRecipeForVLM
+video_decode: decord  # decord (CPU) or nvdec (GPU); applies to training and validation.
 
 step_scheduler:
   global_batch_size: 8
@@ -49,7 +50,6 @@ peft:
     - "*sound*"
     - "*lm_head*"
     - "*mlp1*"
-    - "*mixer.out_proj*"
   dim: 64
   alpha: 128
   use_triton: true

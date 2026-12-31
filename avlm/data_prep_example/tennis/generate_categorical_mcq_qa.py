@@ -9,8 +9,9 @@ Reads ``configs/generation/tennis_categorical_eval_config.json`` (legacy-compati
 conversation JSON per video. Does not modify ``generate_mcq_qa.py``.
 
 Usage:
-    python generate_categorical_mcq_qa.py
+    python generate_categorical_mcq_qa.py --video-root /path/to/videos
     python generate_categorical_mcq_qa.py \
+        --video-root "" \
         --config configs/generation/tennis_categorical_eval_config.json
 """
 
@@ -1776,10 +1777,10 @@ def main() -> None:
     )
     parser.add_argument(
         "--video-root",
-        default=None,
+        required=True,
         help=(
             "Directory used to resolve relative point clip paths. Points whose "
-            "clips are missing/empty are skipped. Pass empty string to disable."
+            "clips are missing/empty are skipped. Pass \"\" to skip file validation."
         ),
     )
     parser.add_argument("--max-workers", type=int, default=8)

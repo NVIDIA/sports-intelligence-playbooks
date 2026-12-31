@@ -45,7 +45,7 @@
 
 
     <script rel="preload" src="_static/modal-table.js"></script>
-    <script src="_static/documentation_options.js?v=f8f0f945"></script>
+    <script src="_static/documentation_options.js?v=cfbabd6b"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.17.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = '../versions1.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.5.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.6.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -71,7 +71,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="" />
-    <meta name="docbuild:last-update" content="Nov 03, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 30, 2026"/>
   
     
     <script src="_static/searchtools.js"></script>
@@ -319,7 +319,7 @@
 <nav class="bd-docs-nav bd-links"
      aria-label="Table of Contents">
   <p class="bd-links__title" role="heading" aria-level="1">Table of Contents</p>
-  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Multimodal Language Models</span></p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Build &amp; Deploy</span></p>
 <ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="multimodal/data_curation.html">Data Curation</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="multimodal/training/index.html">Training</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -330,6 +330,24 @@
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="multimodal/inference/index.html">Inference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="multimodal/evaluation.html">Evaluation</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="multimodal/runtime_optimization/index.html">Runtime Optimization</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="multimodal/runtime_optimization/quantization.html">Quantization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="multimodal/runtime_optimization/nvdec.html">GPU Video Preprocessing</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="multimodal/deployment/index.html">Deployment</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="multimodal/deployment/vllm.html">vLLM serving</a></li>
+</ul>
+</details></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Examples &amp; Learnings</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="multimodal/sports/index.html">Reference Sports</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="multimodal/sports/tennis.html">Tennis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="multimodal/sports/basketball.html">Basketball</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="multimodal/published_checkpoints.html">Published Checkpoints</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="multimodal/learnings.html">Learnings</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="multimodal/learnings/dataset_size_and_boundary_sensitivity.html">Data Size Impact</a></li>
 <li class="toctree-l2"><a class="reference internal" href="multimodal/learnings/effective_input_resolution.html">Frame Resolution Impact</a></li>
@@ -338,21 +356,11 @@
 <li class="toctree-l2"><a class="reference internal" href="multimodal/learnings/vision_encoder_and_fine_grained_perception.html">Vision Encoder Impact</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="multimodal/sports/index.html">Reference Sports</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="multimodal/sports/tennis.html">Tennis</a></li>
-<li class="toctree-l2"><a class="reference internal" href="multimodal/sports/basketball.html">Basketball</a></li>
 </ul>
-</details></li>
-<li class="toctree-l1"><a class="reference internal" href="multimodal/published_checkpoints.html">Published Checkpoints</a></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="multimodal/runtime_optimization/index.html">Runtime Optimization</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="multimodal/runtime_optimization/quantization.html">Quantization</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="multimodal/deployment/index.html">Deployment</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="multimodal/deployment/vllm.html">vLLM serving</a></li>
-</ul>
-</details></li>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Performance &amp; Support</span></p>
+<ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="multimodal/perf_benchmarking.html">Performance</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multimodal/model_support_matrix.html">Model Support Matrix</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul class="nav bd-sidenav">
@@ -496,7 +504,7 @@
 </div>
       
         <div class="footer-item"><p class="last-updated">
-  Last updated on Nov 03, 2026.
+  Last updated on Dec 30, 2026.
   <br/>
 </p></div>
       

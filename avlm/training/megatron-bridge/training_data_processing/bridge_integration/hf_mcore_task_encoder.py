@@ -21,6 +21,8 @@ from megatron.bridge.models.nemotron_omni.nemotron_omni_utils import compute_mel
 from megatron.bridge.models.nemotron_vl.nemotron_vl_utils import adjust_image_tokens
 from transformers.video_utils import VideoMetadata
 
+from avlm.utils.nvdec_processor import nvdec_processor
+
 from ..mcore_encoding_utils import (
     build_nemotron_moe_assistant_loss_mask,
     resolve_nemotron_moe_loss_mask_ids,
@@ -85,7 +87,14 @@ class HfMcoreNemotronOmniTaskEncoder(NemotronOmniTaskEncoder):
 
     def encode_sample(self, sample):
         video_frames = sample.videos
+        gpu_frames = (
+            bool(video_frames)
+            and isinstance(video_frames[0], torch.Tensor)
+            and video_frames[0].is_cuda
+        )
         if os.environ.get("AVLM_HF_RESIZE", "").lower() in ("1", "true"):
+            if gpu_frames:
+                raise ValueError("video_decode=nvdec requires task_encoder.resize_to_512: false")
             video_frames = [
                 frame.convert("RGB").resize((512, 512))
                 for frame in video_frames
@@ -124,7 +133,8 @@ class HfMcoreNemotronOmniTaskEncoder(NemotronOmniTaskEncoder):
         }
         if has_audio:
             processor_kwargs["audio"] = [waveform]
-        processor_output = self.processor(**processor_kwargs)
+        with nvdec_processor(self.processor, gpu_frames):
+            processor_output = self.processor(**processor_kwargs)
 
         input_ids = processor_output["input_ids"]
         input_ids_np = input_ids[0].detach().cpu().numpy()

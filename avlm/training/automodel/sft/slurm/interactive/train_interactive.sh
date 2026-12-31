@@ -6,6 +6,7 @@
 #
 #   bash avlm/training/automodel/sft/slurm/interactive/launch_interactive_session.sh
 #   bash avlm/training/automodel/sft/slurm/interactive/train_interactive.sh
+#   AVLM_PACKING_CACHE_REBUILD=1 bash avlm/training/automodel/sft/slurm/interactive/train_interactive.sh
 #
 # Ctrl+C stops training. Press again if output keeps flooding (stuck NCCL ranks).
 set -euo pipefail
@@ -24,6 +25,7 @@ source "${_SLURM_DIR}/../../../../utils/_source_params.sh"
 
 # shellcheck source=../_train_lib.sh
 source "${_SLURM_DIR}/_train_lib.sh"
+automodel_export_packing_cache_env
 sft_init_launch "${_SLURM_DIR}" interactive
 
 sft_train

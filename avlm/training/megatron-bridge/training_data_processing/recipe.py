@@ -98,6 +98,7 @@ class ConversationJsonlProvider(PreloadedVLMConversationProvider):
     val_jsonl_format: str | None = None
     max_video_frames: int = 128
     video_sample_fps: float = 2.0
+    video_decode: str = "decord"
     val_max_video_frames: int | None = None
     val_video_sample_fps: float | None = None
     train_sample_ratio: float | None = None
@@ -113,6 +114,13 @@ class ConversationJsonlProvider(PreloadedVLMConversationProvider):
     def build_datasets(self, context: DatasetBuildContext) -> Tuple[Optional[Any], Optional[Any], Optional[Any]]:
         if not self.train_jsonl or not self.video_root:
             raise ValueError("dataset.train_jsonl and dataset.video_root must be set for JSONL conversation SFT")
+        if self.video_decode not in {"decord", "nvdec"}:
+            raise ValueError("dataset.video_decode must be decord or nvdec")
+        if self.video_decode == "nvdec":
+            if self.num_workers != 0:
+                raise ValueError("video_decode=nvdec requires dataset.num_workers: 0")
+            if _env_enabled("AVLM_HF_RESIZE"):
+                raise ValueError("video_decode=nvdec requires task_encoder.resize_to_512: false")
 
         processor = _load_processor(self.hf_processor_path, trust_remote_code=self.trust_remote_code)
         collate = self.collate_impl or partial(
@@ -120,6 +128,7 @@ class ConversationJsonlProvider(PreloadedVLMConversationProvider):
             seq_length=self.seq_length,
             max_video_frames=self.max_video_frames,
             video_sample_fps=self.video_sample_fps,
+            video_decode=self.video_decode,
         )
         train_ds = _build_jsonl_dataset(
             jsonl_path=self.train_jsonl,
@@ -146,6 +155,7 @@ class ConversationJsonlProvider(PreloadedVLMConversationProvider):
             seq_length=self.seq_length,
             max_video_frames=val_mvf,
             video_sample_fps=val_vsf,
+            video_decode=self.video_decode,
             processed_prompt_split="val",
         )
         valid_ds = _build_jsonl_dataset(

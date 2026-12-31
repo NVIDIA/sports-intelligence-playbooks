@@ -131,6 +131,7 @@ _vllm_build_payload() {
   local message="$1"
   local max_tokens="$2"
   VIDEO_PATH="${VIDEO}" MESSAGE="${message}" MODEL="${MODEL}" MAX_TOKENS="${max_tokens}" \
+    MODEL_FAMILY="${VLLM_MODEL_FAMILY:-nemotron}" \
     STREAM="${STREAM}" ENABLE_THINKING="${ENABLE_THINKING}" \
     TEMPERATURE="${VLLM_CHAT_TEMPERATURE}" TOP_P="${VLLM_CHAT_TOP_P}" TOP_K="${VLLM_CHAT_TOP_K}" \
     REPETITION_PENALTY="${VLLM_CHAT_REPETITION_PENALTY}" \
@@ -159,6 +160,12 @@ use_audio = truthy(os.environ["USE_AUDIO_IN_VIDEO"])
 # counters.videos reset when "<video>" in text).
 video_token = os.environ.get("VLLM_VIDEO_TOKEN", "<video>")
 user_text = message if message.startswith(video_token) else f"{video_token}{message}"
+is_qwen = os.environ["MODEL_FAMILY"] == "qwen3_5"
+if is_qwen:
+    # Qwen's chat template inserts its own video placeholders.
+    user_text = message
+    if use_audio:
+        raise SystemExit("Qwen3.5 supports video without audio; unset VLLM_CHAT_USE_AUDIO_IN_VIDEO.")
 
 payload = {
     "model": model,
@@ -173,11 +180,12 @@ payload = {
         }
     ],
     "chat_template_kwargs": {"enable_thinking": enable_thinking},
-    "mm_processor_kwargs": {"use_audio_in_video": use_audio},
     "temperature": temperature,
     "top_p": top_p,
     "top_k": top_k,
 }
+if not is_qwen:
+    payload["mm_processor_kwargs"] = {"use_audio_in_video": use_audio}
 if rep_penalty_raw:
     payload["repetition_penalty"] = float(rep_penalty_raw)
 if stream:
@@ -292,7 +300,9 @@ _vllm_run_question() {
   echo "${message}"
   echo
   echo "Output response:"
-  _vllm_curl_chat "$(_vllm_build_payload "${message}" "${max_tokens}")"
+  local payload
+  payload="$(_vllm_build_payload "${message}" "${max_tokens}")" || return $?
+  _vllm_curl_chat "${payload}"
   _VLLM_REQUEST_LABELS+=("${label}")
   _VLLM_REQUEST_SECONDS+=("${_VLLM_LAST_SECONDS}")
   echo
@@ -333,14 +343,16 @@ write_table(stats)
 }
 
 _run_mcqs() {
-  local i
+  local i question
   for ((i = 0; i < ${#_VLLM_MCQ_QUESTIONS[@]}; i++)); do
     if ((i > 0)); then
       echo
       echo "--------"
       echo
     fi
-    _vllm_run_question "${_VLLM_MCQ_LABELS[i]}" "${_VLLM_MCQ_QUESTIONS[i]}" "${MAX_TOKENS}"
+    question="${_VLLM_MCQ_QUESTIONS[i]}"
+    question+=$'\n\nReply with a single line starting with the selected option\'s letter in parentheses, followed by its full option text.'
+    _vllm_run_question "${_VLLM_MCQ_LABELS[i]}" "${question}" "${MAX_TOKENS}"
   done
 }
 

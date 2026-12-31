@@ -198,12 +198,12 @@ Run every command from the repo root.
    environment, or both when it is unknown. Inside the vLLM container (Docker):
 
    ```bash
-   SERVE_CONFIG=avlm/deployment/vLLM/configs/vllm_server_params_fp8.yaml \
+   SERVE_CONFIG=avlm/deployment/vLLM/configs/vllm_server_params_nano_omni_fp8.yaml \
    MODEL_PATH=/workspace/quantization_workspace/models/<label>-fp8-hf \
      bash avlm/deployment/vLLM/vllm_server.sh start
    ```
 
-   Use `vllm_server_params_nvfp4.yaml` for NVFP4. Each file has an A100 block (Marlin kernels;
+   Use `vllm_server_params_nano_omni_nvfp4.yaml` for NVFP4. Each file has an A100 block (Marlin kernels;
    the active default) and a commented Blackwell block; the serve skill picks one and runs its own
    approval gate.
 

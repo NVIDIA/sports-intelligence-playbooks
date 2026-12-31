@@ -64,6 +64,10 @@ srun \
     export REPO_ROOT='${REPO_ROOT}'
     export CONFIG_YAML='${_RECIPE_YAML}'
     export CACHE_DIR='${CACHE_DIR}'
+    [[ -n '${HF_HUB_OFFLINE:-}' ]] && export HF_HUB_OFFLINE='${HF_HUB_OFFLINE:-}'
+    export AUTOMODEL_CODE_ROOT='${AUTOMODEL_CODE_ROOT:-/opt/Automodel}'
+    [[ -n '${HF_TOKEN:-}' ]] && export HF_TOKEN='${HF_TOKEN:-}'
+    [[ -n '${HUGGING_FACE_HUB_TOKEN:-}' ]] && export HUGGING_FACE_HUB_TOKEN='${HUGGING_FACE_HUB_TOKEN:-}'
     export LD_LIBRARY_PATH=/opt/hpcx/ucx/lib:\${LD_LIBRARY_PATH:-}
     export TMPDIR=/tmp TEMP=/tmp TMP=/tmp
     export TOKENIZERS_PARALLELISM=\${TOKENIZERS_PARALLELISM:-false}

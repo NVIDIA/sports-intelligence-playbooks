@@ -21,6 +21,7 @@ max_new_tokens: 256
 # repetition_penalty: 1
 # Ban repeating n-grams of this size
 # no_repeat_ngram_size: 0
+video_decode: decord  # decord (CPU) or nvdec (GPU).
 video_fps: 2.0
 max_video_frames: 128
 

@@ -16,6 +16,7 @@ from nemo_automodel.components.datasets.vlm.datasets import (
     _load_jsonl_for_rank,
 )
 
+from avlm.training.automodel.training_data_processing.packing_cache import register_raw_dataset
 from avlm.training.automodel.training_data_processing.video_sound_utils import (
     video_path_from_content_item,
 )
@@ -29,7 +30,15 @@ def _resolve_media_path(path: str, media_root: str) -> str:
     return os.path.join(media_root, path)
 
 
-def _load_video_metadata(path: str | None) -> dict[str, tuple[float, int, float]]:
+def _parse_video_metadata_values(values: list | tuple) -> tuple[float, int, float, int | None, int | None]:
+    """``[duration, total_frames, fps]`` or extended with ``height, width`` for packing."""
+    duration, total_frames, fps = float(values[0]), int(values[1]), float(values[2])
+    height = int(values[3]) if len(values) > 3 else None
+    width = int(values[4]) if len(values) > 4 else None
+    return duration, total_frames, fps, height, width
+
+
+def _load_video_metadata(path: str | None) -> dict[str, tuple[float, int, float, int | None, int | None]]:
     if not path:
         return {}
     try:
@@ -39,12 +48,11 @@ def _load_video_metadata(path: str | None) -> dict[str, tuple[float, int, float]
         logger.warning("Could not load video metadata from %s: %s", path, exc)
         return {}
 
-    metadata: dict[str, tuple[float, int, float]] = {}
+    metadata: dict[str, tuple[float, int, float, int | None, int | None]] = {}
     for video_key, values in raw.items():
         try:
-            duration, total_frames, fps = values
-            metadata[str(video_key)] = (float(duration), int(total_frames), float(fps))
-        except (TypeError, ValueError):
+            metadata[str(video_key)] = _parse_video_metadata_values(values)
+        except (TypeError, ValueError, IndexError):
             logger.warning("Skipping invalid video metadata entry for %s", video_key)
     return metadata
 
@@ -97,7 +105,13 @@ def row_to_example(
         "audio_video_path": first_video_abs,
     }
     if first_video_key and first_video_key in video_metadata:
-        example["_video_metadata"] = video_metadata[first_video_key]
+        duration, total_frames, fps, height, width = video_metadata[first_video_key]
+        example["_video_metadata"] = (duration, total_frames, fps)
+        if height is not None and width is not None and height > 0 and width > 0:
+            # NeMo neat packing: [total_frames, height, width, fps, duration]
+            example["mm_inputs_meta"] = {
+                "videos_meta": [[total_frames, height, width, fps, duration]],
+            }
     _copy_row_identity_fields(row, example)
     return example
 
@@ -164,11 +178,27 @@ def make_video_sound_jsonl_dataset(
             skipped_missing,
             len(raw_rows),
         )
+    missing_mm_meta = sum(1 for ex in examples if not ex.get("mm_inputs_meta"))
+    if missing_mm_meta:
+        logger.warning(
+            "HF JSONL (%s): %d/%d examples lack mm_inputs_meta for accurate packing "
+            "(regenerate *video_metadata.json with avlm/utils/build_video_metadata.py for height/width).",
+            jsonl_path,
+            missing_mm_meta,
+            len(examples),
+        )
     logger.info(
         "HF JSONL (%s): %d examples from %d lines (split=%s).",
         jsonl_path,
         len(examples),
         total,
         split,
+    )
+    register_raw_dataset(
+        examples,
+        jsonl_path=jsonl_path,
+        video_metadata_path=video_metadata_path,
+        split=split,
+        sample_ratio=sample_ratio,
     )
     return examples

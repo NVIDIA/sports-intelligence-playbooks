@@ -44,7 +44,8 @@ def _quiet_noisy_runtime_logs() -> None:
 def _bootstrap_import_paths() -> None:
     # Bridge src first so megatron.bridge keeps AutoBridge; overlay dirs are injected below.
     _integration_dir = Path(__file__).resolve().parent
-    for path in (_integration_dir, _BRIDGE_ROOT / "src", _BRIDGE_ROOT / "scripts" / "training"):
+    repo_root = _integration_dir.parents[4]
+    for path in (repo_root, _integration_dir, _BRIDGE_ROOT / "src", _BRIDGE_ROOT / "scripts" / "training"):
         text = str(path)
         if path.is_dir() and text not in sys.path:
             sys.path.insert(0, text)

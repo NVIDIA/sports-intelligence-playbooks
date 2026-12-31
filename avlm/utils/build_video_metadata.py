@@ -3,11 +3,17 @@
 
 import argparse
 import json
+import multiprocessing as mp
 import os
-from multiprocessing import Pool
+import sys
 from pathlib import Path
 
 import decord
+
+try:
+    from tqdm import tqdm
+except ImportError:
+    tqdm = None  # type: ignore[misc, assignment]
 
 
 def _video_key(row):
@@ -16,8 +22,6 @@ def _video_key(row):
         return video
 
     for message in row.get("conversation") or []:
-        if not isinstance(message, dict):
-            continue
         content = message.get("content")
         if not isinstance(content, list):
             continue
@@ -32,6 +36,10 @@ def _video_key(row):
     return None
 
 
+def _worker_init() -> None:
+    decord.bridge.set_bridge("native")
+
+
 def _read_video_metadata(args):
     video_key, video_root = args
     video_path = video_key if os.path.isabs(video_key) else os.path.join(video_root, video_key)
@@ -41,9 +49,14 @@ def _read_video_metadata(args):
         total_frames = len(video_reader)
         fps = float(video_reader.get_avg_fps())
         duration = total_frames / max(fps, 1e-6)
+        if total_frames > 0:
+            frame = video_reader[0].asnumpy()
+            height, width = int(frame.shape[0]), int(frame.shape[1])
+        else:
+            height, width = 0, 0
     finally:
         del video_reader
-    return video_key, [duration, total_frames, fps]
+    return video_key, [duration, total_frames, fps, height, width]
 
 
 def main():
@@ -61,7 +74,10 @@ def main():
     video_keys = []
     seen = set()
     with source_path.open("r", encoding="utf-8") as jsonl_file:
-        for line in jsonl_file:
+        lines = jsonl_file
+        if tqdm is not None:
+            lines = tqdm(lines, desc="Scanning JSONL", unit=" lines", file=sys.stderr)
+        for line in lines:
             row = json.loads(line)
             video_key = _video_key(row)
             if video_key is None or video_key in seen:
@@ -70,11 +86,30 @@ def main():
             video_keys.append(video_key)
 
     work = [(video_key, args.video_root) for video_key in video_keys]
-    if args.workers is None:
-        items = [_read_video_metadata(item) for item in work]
+    workers = args.workers
+
+    if workers is None or workers <= 1:
+        iterable = work
+        if tqdm is not None:
+            iterable = tqdm(work, desc="Reading videos", unit=" video", file=sys.stderr)
+        items = [_read_video_metadata(item) for item in iterable]
     else:
-        with Pool(args.workers) as pool:
-            items = pool.map(_read_video_metadata, work)
+        workers = min(workers, len(work))
+        ctx = mp.get_context("spawn")
+        with ctx.Pool(workers, initializer=_worker_init) as pool:
+            results = pool.imap_unordered(_read_video_metadata, work, chunksize=1)
+            if tqdm is not None:
+                items = list(
+                    tqdm(
+                        results,
+                        total=len(work),
+                        desc="Reading videos",
+                        unit=" video",
+                        file=sys.stderr,
+                    )
+                )
+            else:
+                items = list(results)
 
     output_dir.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", encoding="utf-8") as metadata_file:

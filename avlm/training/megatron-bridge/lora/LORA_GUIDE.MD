@@ -4,6 +4,9 @@ Sports video and audio carry signals—player motion, ball trajectory, timing, c
 
 This runbook covers LoRA (PEFT) fine-tuning for Nemotron Omni with Megatron-Bridge: checkpoint conversion, launch configuration, video metadata, generic and Slurm training, optional inference validation, resume, and adapter export. For full-parameter SFT, see the [Megatron-Bridge SFT guide](../sft/SFT_GUIDE.MD).
 
+See the [Model Support Matrix](https://nvidia.github.io/sports-intelligence-playbooks/latest/multimodal/model_support_matrix.html) for models with Megatron-Bridge LoRA support in the playbooks.
+Select the model-specific image from the [training container table](../../README.md#compatible-container).
+
 Run all commands from the **repo root**.
 
 > **Path note:** It is safest to resolve absolute host paths with `realpath` before adding them to a recipe or launch configuration. On some systems, paths contain symlinks—for example, `/home/...` may resolve to a storage path such as `/lustre/...`. Using the resolved path helps ensure it is accessible inside the container.
@@ -97,7 +100,9 @@ Set `dataset.video_metadata_path` to the generated `*_video_metadata.json` file.
 
 ## Generic training
 
-Single-node training when GPUs are already available in a `nemo:26.06` container — no Slurm. Requires `lora/generic/launch_local.yaml`; the supplied single-node recipes expect eight GPUs.
+Single-node training when GPUs are already available in the compatible
+Megatron-Bridge container — no Slurm. Requires `lora/generic/launch_local.yaml`;
+the supplied single-node recipes expect eight GPUs.
 
 ```bash
 MAX_STEPS=2 WANDB_MODE=offline MODEL_NAME=nemotron_omni_mbridge_lora_generic_smoke \
@@ -193,13 +198,13 @@ The default adapter checkpoint directory includes the node count and the recipe'
 
 Inference validation is available only for Slurm batch training. It launches inference on completed adapter checkpoints at the configured interval.
 
-Enable it in the training recipe:
+Copy `avlm/inference/megatron-bridge/configs/default_lora_fsdp.yaml` to `default_lora_fsdp_local.yaml` in the same directory, set your paths, then enable it in the training recipe:
 
 ```yaml
 inference_validation:
   enabled: true
   every_steps: 100  # Must be a multiple of the checkpoint interval.
-  inference_config: avlm/inference/megatron-bridge/configs/default_lora_fsdp_local.yaml  # Provided default; replace only to use another inference config.
+  inference_config: avlm/inference/megatron-bridge/configs/default_lora_fsdp_local.yaml
   data_path: /path/to/validation.jsonl
   cluster_params: /path/to/inference_launch_local.yaml
   # max_samples: 512  # Optional maximum number of validation samples.

@@ -68,6 +68,9 @@ submit_one() {
   if [[ "${use_exclusive}" == "1" ]]; then
     sbatch_cmd+=(--exclusive)
   fi
+  if [[ -n "${SLURM_EXCLUDE:-}" ]]; then
+    sbatch_cmd+=(--exclude="${SLURM_EXCLUDE}")
+  fi
 
   sbatch_cmd+=(
     --job-name="${job_name}"

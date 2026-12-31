@@ -33,6 +33,8 @@ from avlm.training.automodel.training_data_processing.video_sound_utils import (
     video_path_from_content_item,
 )
 from avlm.utils.batch_memory import release_decode_intermediates, release_vlm_batch
+from avlm.utils.nvdec import load_nvdec, nvdec_frames, nvdec_reader
+from avlm.utils.nvdec_processor import nvdec_processor
 
 logger = logging.getLogger(__name__)
 
@@ -134,16 +136,30 @@ def attach_video_metadata_to_examples(examples: Sequence[dict[str, Any]]) -> Seq
     return examples
 
 
+def validate_video_decode(video_decode: str) -> None:
+    """Reject unsupported decoders and CUDA use inside data-loader workers."""
+    if video_decode not in {"decord", "nvdec"}:
+        raise ValueError(f"Unknown training video_decode: {video_decode}")
+    if video_decode == "nvdec" and torch.utils.data.get_worker_info() is not None:
+        raise ValueError("video_decode=nvdec requires dataloader.num_workers: 0")
+    if video_decode == "nvdec":
+        load_nvdec()
+
+
 def _decode_videos_in_example(
     example: dict[str, Any],
     max_video_frames: int,
     *,
     video_sample_fps: float | None = DEFAULT_VIDEO_SAMPLE_FPS,
     processor=None,
+    video_decode: str = "decord",
+    as_images: bool = False,
 ) -> dict[str, Any]:
-    """Sample and decode string video paths in one decord pass."""
-    import decord
+    """Replace video paths with sampled frames using Decord or NVDEC."""
+    validate_video_decode(video_decode)
 
+    # Keep decoded frames out of the cached dataset row.
+    example = copy.deepcopy(example)
     temporal_patch_size = _temporal_patch_size(processor)
     for message in example.get("conversation", []):
         content = message.get("content")
@@ -161,22 +177,54 @@ def _decode_videos_in_example(
                 abs_from_example = example.get("audio_video_path")
                 if isinstance(abs_from_example, str) and os.path.isfile(abs_from_example):
                     vid = abs_from_example
-            vr = decord.VideoReader(vid)
-            total = len(vr)
-            video_fps = vr.get_avg_fps()
-            indices = compute_video_frame_indices(
-                total,
-                video_fps,
-                max_video_frames=max_video_frames,
-                video_sample_fps=video_sample_fps,
-                temporal_patch_size=temporal_patch_size,
+            if video_decode == "nvdec":
+                reader = nvdec_reader(vid, gpu_id=torch.cuda.current_device())
+                try:
+                    total = len(reader)
+                    video_fps = float(reader.get_stream_metadata().average_fps)
+                    indices = compute_video_frame_indices(
+                        total,
+                        video_fps,
+                        max_video_frames=max_video_frames,
+                        video_sample_fps=video_sample_fps,
+                        temporal_patch_size=temporal_patch_size,
+                    )
+                    frames = nvdec_frames(reader, indices)
+                finally:
+                    del reader
+            else:
+                import decord
+
+                vr = decord.VideoReader(vid)
+                total = len(vr)
+                video_fps = vr.get_avg_fps()
+                indices = compute_video_frame_indices(
+                    total,
+                    video_fps,
+                    max_video_frames=max_video_frames,
+                    video_sample_fps=video_sample_fps,
+                    temporal_patch_size=temporal_patch_size,
+                )
+                frames = vr.get_batch(indices).asnumpy()
+                del vr
+            item["video"] = _sampled_frames(
+                frames, video_decode=video_decode, as_images=as_images,
             )
-            frames = vr.get_batch(indices).asnumpy()
-            del vr
-            item["video"] = [Image.fromarray(f).convert("RGB") for f in frames]
+            del frames
             item["_video_fps"] = video_fps
             item["_frame_indices"] = [int(i) for i in indices]
     return example
+
+
+def _sampled_frames(frames, *, video_decode: str, as_images: bool) -> list[Any]:
+    """Return CUDA frames for Nemotron GPU preprocessing, or RGB images for a HF processor."""
+    if video_decode == "nvdec" and not as_images:
+        return list(frames.unbind())
+    if video_decode == "nvdec":
+        arrays = frames.detach().to(dtype=torch.uint8).contiguous().cpu().numpy()
+    else:
+        arrays = frames
+    return [Image.fromarray(frame).convert("RGB") for frame in arrays]
 
 
 def _conversation_to_processor_inputs(
@@ -254,6 +302,7 @@ class VideoSoundPreTokenizedDatasetWrapper(PreTokenizedDatasetWrapper):
         post_tokenize_hook=None,
         max_video_frames: int = 8,
         video_sample_fps: float | None = DEFAULT_VIDEO_SAMPLE_FPS,
+        video_decode: str = "decord",
         **pretokenize_kwargs: Any,
     ):
         _init_pretokenized_parent(
@@ -268,8 +317,11 @@ class VideoSoundPreTokenizedDatasetWrapper(PreTokenizedDatasetWrapper):
         )
         self.max_video_frames = max_video_frames
         self.video_sample_fps = video_sample_fps
+        validate_video_decode(video_decode)
+        self.video_decode = video_decode
 
     def __getitem__(self, idx):
+        validate_video_decode(self.video_decode)
         for attempt in range(self.max_retries):
             example = None
             conversation = None
@@ -282,6 +334,7 @@ class VideoSoundPreTokenizedDatasetWrapper(PreTokenizedDatasetWrapper):
                     self.max_video_frames,
                     video_sample_fps=self.video_sample_fps,
                     processor=self.processor,
+                    video_decode=self.video_decode,
                 )
                 example = _preload_media(example, self.processor, preserve_video_metadata=True)
                 conversation = example["conversation"]
@@ -329,7 +382,8 @@ class VideoSoundPreTokenizedDatasetWrapper(PreTokenizedDatasetWrapper):
                 if audios:
                     processor_kwargs["audio"] = audios
 
-                result = self.processor(**processor_kwargs)
+                with nvdec_processor(self.processor, self.video_decode == "nvdec"):
+                    result = self.processor(**processor_kwargs)
                 had_audio = audio_waveform is not None
                 release_decode_intermediates(processor_kwargs, images, video, audios, audio_waveform)
                 processor_kwargs = None
@@ -426,6 +480,8 @@ class VideoSoundPreTokenizedDatasetWrapper(PreTokenizedDatasetWrapper):
             except SampleTooLongError:
                 raise
             except Exception as exc:
+                if self.video_decode == "nvdec":
+                    raise
                 logger.warning(
                     "Error processing sample %d (attempt %d/%d): %s",
                     idx,

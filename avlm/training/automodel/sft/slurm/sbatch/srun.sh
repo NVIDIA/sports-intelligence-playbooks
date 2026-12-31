@@ -42,6 +42,14 @@ echo "============================================"
 datetime="$(date +%Y%m%d-%H%M%S)"
 log_file="${LOGS_DIR}/${SLURM_JOB_NAME}_${SLURM_JOB_ID}_${datetime}.log"
 
+# shellcheck source=../../../../../utils/_slurm_job_end_time.sh
+source "${REPO_ROOT}/avlm/utils/_slurm_job_end_time.sh"
+export_slurm_job_end_time_from_host
+echo "SLURM_JOB_END_TIME    = ${SLURM_JOB_END_TIME:-<unset>}"
+echo "SLURM_JOB_START_TIME  = ${SLURM_JOB_START_TIME:-<unset>}"
+echo "SLURM_TIMELIMIT       = ${SLURM_TIMELIMIT:-<unset>}"
+echo "EXIT_MINS_BEFORE_LIMIT= ${EXIT_MINS_BEFORE_LIMIT:-<unset>}"
+
 # One task per node; each runs torchrun with the same c10d rendezvous (PyTorch multi-node Slurm pattern).
 srun --nodes="${SLURM_NNODES}" \
   --ntasks="${SLURM_NNODES}" \
@@ -55,6 +63,7 @@ srun --nodes="${SLURM_NNODES}" \
     export LD_LIBRARY_PATH=/opt/hpcx/ucx/lib:\${LD_LIBRARY_PATH:-}
     export TMPDIR=/tmp TEMP=/tmp TMP=/tmp
     export PYTHONUNBUFFERED=1
+    export PYTORCH_CUDA_ALLOC_CONF="\${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
     export MALLOC_ARENA_MAX=\${MALLOC_ARENA_MAX:-2}
     export OMP_NUM_THREADS=\${OMP_NUM_THREADS:-1}
     export MKL_NUM_THREADS=\${MKL_NUM_THREADS:-1}
@@ -64,6 +73,10 @@ srun --nodes="${SLURM_NNODES}" \
     export MASTER_PORT='${MASTER_PORT}'
     export SLURM_NNODES=${SLURM_NNODES}
     export SLURM_JOB_ID=${SLURM_JOB_ID}
+    export SLURM_JOB_START_TIME=${SLURM_JOB_START_TIME:-}
+    export SLURM_TIMELIMIT=${SLURM_TIMELIMIT:-}
+    export SLURM_JOB_END_TIME='${SLURM_JOB_END_TIME}'
+    export EXIT_MINS_BEFORE_LIMIT=${EXIT_MINS_BEFORE_LIMIT:-}
     # shellcheck source=_train_lib.sh
     source '${_TRAIN_LIB}'
     sft_init_launch '${_SFT_DIR}' batch
