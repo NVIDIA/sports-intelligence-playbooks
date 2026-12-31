@@ -22,13 +22,14 @@ from megatron.bridge.training.utils.checkpoint_utils import read_run_config
 from avlm.inference.common.models import InferenceDistribution, InferenceModel
 from avlm.inference.common.utils.video_io import (
     local_video_path,
-    load_hf_frames,
+    maybe_path_or_url_to_data_urls,
+    pil_image_from_base64,
+    sample_video_frames_to_data_urls,
 )
 from avlm.training.automodel.training_data_processing.video_sound_utils import (
     load_audio_from_video,
     video_has_audio_stream,
 )
-from avlm.utils.nvdec_processor import nvdec_processor
 
 
 _PATCH_DIM = 16
@@ -278,14 +279,27 @@ def _prepare_sample(
     include_audio,
     include_video_metadata,
     resize,
-    video_decode="decord",
 ):
     with local_video_path(video_path) as local_video:
-        gpu_frames = video_decode == "nvdec" and local_video is not None
-        frames, video_metadata = load_hf_frames(
-            local_video if local_video is not None else video_path,
-            video_fps, max_video_frames, use_nvdec=gpu_frames, resize=resize,
-        )
+        if local_video is not None:
+            image_urls, video_metadata = sample_video_frames_to_data_urls(
+                local_video,
+                fps=max(0, int(video_fps)),
+                nframe_max=int(max_video_frames),
+            )
+        else:
+            image_urls, video_metadata = maybe_path_or_url_to_data_urls(
+                video_path,
+                fps=max(0, int(video_fps)),
+                nframe_max=int(max_video_frames),
+            )
+        frames = [pil_image_from_base64(image_url) for image_url in image_urls]
+
+        if resize:
+            frames = [
+                frame.convert("RGB").resize((512, 512))
+                for frame in frames
+            ]
 
         use_audio = False
         waveform = None
@@ -315,8 +329,7 @@ def _prepare_sample(
             processor_kwargs["audio"] = [waveform]
             processor_kwargs["audio_kwargs"] = {"sampling_rate": _AUDIO_SAMPLE_RATE}
 
-        with nvdec_processor(processor, gpu_frames):
-            processor_output = processor(**processor_kwargs)
+        processor_output = processor(**processor_kwargs)
 
         input_ids = processor_output["input_ids"]
 
@@ -366,7 +379,6 @@ class NemotronOmniMBridge(InferenceModel):
         include_video_metadata=True,
         adapter_path=None,
         resize=False,
-        video_decode="decord",
         tensor_model_parallel_size=1,
         expert_model_parallel_size=1,
         expert_tensor_parallel_size=1,
@@ -375,11 +387,6 @@ class NemotronOmniMBridge(InferenceModel):
         single_line=False,
         **kwargs,
     ):
-        if video_decode not in {"decord", "nvdec"}:
-            raise ValueError("video_decode must be decord or nvdec")
-        if video_decode == "nvdec" and resize:
-            raise ValueError("video_decode=nvdec requires resize: false")
-        self.video_decode = video_decode
         if not model_path:
             raise ValueError("model_path must point to a Megatron-Bridge checkpoint")
         if not hf_model_path:
@@ -525,7 +532,6 @@ class NemotronOmniMBridge(InferenceModel):
             self.include_audio,
             self.include_video_metadata,
             self.resize,
-            self.video_decode,
         )
         return self._generate(sample, max_new_tokens), messages
 

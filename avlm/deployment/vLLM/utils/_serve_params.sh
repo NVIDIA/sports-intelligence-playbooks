@@ -9,7 +9,6 @@
 
 _SERVE_PARAM_KEYS=(
   MODEL_PATH
-  VLLM_MODEL_FAMILY
   SERVED_MODEL_NAME
   VLLM_PORT
   VLLM_TENSOR_PARALLEL_SIZE
@@ -26,11 +25,7 @@ _SERVE_PARAM_KEYS=(
   VLLM_SERVE_CUDA_VISIBLE_DEVICES
   NUM_FRAMES
   FPS
-  VLLM_CAP_PIXELS_PER_FRAME
   VLLM_VIDEO_BACKEND
-  VLLM_VIDEO_DECODE
-  VLLM_ENABLE_MPS
-  VLLM_ENABLE_MEDIA_CACHE
   VIDEO_PRUNING_RATE
   VLLM_DTYPE
   VLLM_QUANTIZATION
@@ -83,7 +78,6 @@ source_serve_params() {
 
   yaml_exports="$("${_py}" "${avlm_utils}/_load_params_yaml.py" "${cfg}" \
     MODEL_PATH=model_path \
-    VLLM_MODEL_FAMILY=model_family \
     SERVED_MODEL_NAME=served_model_name \
     VLLM_PORT=vllm_port \
     VLLM_TENSOR_PARALLEL_SIZE=tensor_parallel_size \
@@ -100,11 +94,7 @@ source_serve_params() {
     VLLM_SERVE_CUDA_VISIBLE_DEVICES=cuda_visible_devices \
     NUM_FRAMES=num_frames \
     FPS=fps \
-    VLLM_CAP_PIXELS_PER_FRAME=cap_pixels_per_frame \
     VLLM_VIDEO_BACKEND=video_backend \
-    VLLM_ENABLE_MPS=enable_mps \
-    VLLM_VIDEO_DECODE=video_decode \
-    VLLM_ENABLE_MEDIA_CACHE=enable_media_cache \
     VIDEO_PRUNING_RATE=video_pruning_rate \
     VLLM_DTYPE=vllm_dtype \
     VLLM_QUANTIZATION=vllm_quantization \
@@ -296,7 +286,7 @@ _vllm_install_packages_enabled() {
 
 vllm_resolve_serve_python() {
   if ! _vllm_install_packages_enabled; then
-    if [[ -n "${VLLM_EXTRA_PIP_SPEC:-}" || -n "${VLLM_EXTRA_VENV_DIR:-}" ]]; then
+    if [[ -n "${VLLM_EXTRA_PIP_SPEC:-}" ]]; then
       local extra_py="${VLLM_EXTRA_VENV_DIR:-${CACHE_DIR}/vllm_extra_venv}/bin/python"
       if [[ -x "${extra_py}" ]]; then
         PYTHON="${extra_py}"

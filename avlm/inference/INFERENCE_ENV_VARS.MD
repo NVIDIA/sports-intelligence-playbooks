@@ -51,8 +51,7 @@ ordinary passthrough section, do not compete with supported YAML defaults.
 |---|---|---|
 | `num_nodes` | `launch_local.yaml` | Batch node count |
 | `GPUS_PER_NODE` | `launch_local.yaml` | GPUs per Slurm node |
-| `NPROC_PER_NODE` | `GPUS_PER_NODE` | `torchrun` processes per Slurm node when `MODEL_REPLICAS_PER_NODE=1` |
-| `MODEL_REPLICAS_PER_NODE` | `1` | Full-model replicas per node (each replica uses `GPUS_PER_NODE / replicas` GPUs via `device_map`). Data-parallel world size is `num_nodes * MODEL_REPLICAS_PER_NODE`. Requires `NPROC_PER_NODE=1` per replica (set automatically in sbatch when replicas &gt; 1). Interactive and batch AutoModel Super-VL. |
+| `NPROC_PER_NODE` | `GPUS_PER_NODE` | Inference processes per node |
 | `CONTAINER_IMAGE` | `launch_local.yaml` | Slurm container image |
 | `CONTAINER_MOUNT_HOST` | `launch_local.yaml` | Host filesystem mounted into the container |
 | `partition` | Unset | Direct batch partition override |
@@ -84,7 +83,7 @@ These settings apply to AutoModel and Megatron-Bridge inference.
 | `HF_PARALLEL_LOADING_WORKERS` | `2` | Worker count for parallel checkpoint loading |
 | `AUTOMODEL_CODE_ROOT` | `/opt/Automodel` | AutoModel source tree used for inference |
 | `AUTOMODEL_GIT_BOOTSTRAP` | `0` | Set `1` to use a pinned git checkout instead of the container copy |
-| `AUTOMODEL_GIT_DIR` | `${CACHE_DIR}/Automodel-<revision>` | Revision-specific git checkout; an existing directory must already match the requested pin |
+| `AUTOMODEL_GIT_DIR` | `${CACHE_DIR}/Automodel` | Git checkout directory |
 | `AUTOMODEL_GIT_REF` | Repository pin | Git revision used by bootstrap |
 | `SKIP_VLM_INFERENCE_DEPS` | `0` | Skip automatic install of VLM runtime deps (`decord`, `imageio-ffmpeg`, `librosa`, …) |
 | `AUTOMODEL_EXTRA_PKGS_DIR` | `${CACHE_DIR}/automodel_container_pkgs` | Directory for runtime dependencies missing from the container |

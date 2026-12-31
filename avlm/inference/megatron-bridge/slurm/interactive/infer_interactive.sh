@@ -45,8 +45,6 @@ export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
 export MKL_NUM_THREADS="${MKL_NUM_THREADS:-1}"
 
 cd "${REPO_ROOT}"
-source "${REPO_ROOT}/avlm/utils/_prep_bridge_env.sh"
-mb_prepare_inference_video
 
 infer_args=(
   --config "${INFERENCE_CONFIG}"

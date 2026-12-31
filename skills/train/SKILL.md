@@ -12,17 +12,6 @@ SPDX-License-Identifier: Apache-2.0 -->
 
 Launches fine-tuning of the sports AVLM (`nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16`) through the repo's own Slurm launchers. The launchers take no flags: they read `launch_local.yaml` plus a recipe YAML and accept `KEY=value` command-prefix overrides. This skill is the agent checklist; the per-stack guides remain the source of truth and are linked, not copied.
 
-Determine the model from the request or supplied config/checkpoint; ask only if
-unclear. Do not default to Nano Omni.
-
-Model coverage: Nano Omni (AutoModel and Megatron-Bridge SFT/LoRA) only.
-For Super-VL, Qwen3.5-4B and Qwen3.5-9B, use the direct AutoModel
-[SFT](../../avlm/training/automodel/sft/SFT_GUIDE.MD) or
-[LoRA](../../avlm/training/automodel/lora/LORA_GUIDE.MD) instructions with the
-model-specific [recipes](../../avlm/training/automodel/) and
-[container](../../README.md#compatible-container).
-Before Slurm submission, show the selected model, recipe path and container image.
-
 Run every command from the repository root on the Slurm login node. Never train on the login node itself.
 
 ## When to Use This Skill
@@ -175,11 +164,6 @@ Ask the user for any missing value. Never invent cluster values. The tracked `*_
 ## Override precedence
 
 Highest first: command-prefix assignment (`MAX_STEPS=2 bash ...`), then `launch_local.yaml` and the recipe YAML, then variables already exported in the login shell. Put every override on the command line; an inherited `export` loses to YAML. If both are set, `CONFIG_YAML` (absolute path) beats `CONFIG_YAML_REL`. The Megatron-Bridge `DRY_RUN` output labels each knob `(CLI override)` or `(recipe YAML)`.
-
-Older AutoModel revisions (including the Super-VL pin) save the original recipe
-as checkpoint-side `config.yaml`, excluding CLI overrides; the newer Qwen3.5 pin
-saves the runtime config instead. Keep the launch command to reproduce effective
-settings such as `MAX_STEPS` and `VAL_EVERY_STEPS`.
 
 | Variable | Use |
 |---|---|

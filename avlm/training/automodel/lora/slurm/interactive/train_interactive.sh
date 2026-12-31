@@ -6,7 +6,6 @@
 #
 #   bash avlm/training/automodel/lora/slurm/interactive/launch_interactive_session.sh
 #   bash avlm/training/automodel/lora/slurm/interactive/train_interactive.sh
-#   AVLM_PACKING_CACHE_REBUILD=1 bash avlm/training/automodel/lora/slurm/interactive/train_interactive.sh
 set -euo pipefail
 
 if [[ "${INSIDE_INTERACTIVE_SESSION:-0}" != "1" ]]; then
@@ -23,7 +22,6 @@ source "${_SLURM_DIR}/../../../../utils/_source_params.sh"
 
 # shellcheck source=../_train_lib.sh
 source "${_SLURM_DIR}/_train_lib.sh"
-automodel_export_packing_cache_env
 lora_init_launch "${_SLURM_DIR}" interactive
 
 lora_train

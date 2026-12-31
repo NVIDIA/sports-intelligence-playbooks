@@ -6,7 +6,6 @@
 # Use nemotron_omni_automodel_sft_singlenode.yaml for single-node debugging.
 
 recipe: avlm.training.automodel.training_data_processing.training_recipe.FinetuneRecipeForVLM
-video_decode: decord  # decord (CPU) or nvdec (GPU); applies to training and validation.
 
 step_scheduler:
   global_batch_size: 128

@@ -41,13 +41,7 @@ else
 fi
 
 export use_exclusive="${use_exclusive:-1}"
-export GPUS_PER_NODE
-export MODEL_REPLICAS_PER_NODE="${MODEL_REPLICAS_PER_NODE:-1}"
-if [[ "${MODEL_REPLICAS_PER_NODE}" != "1" ]]; then
-  export NPROC_PER_NODE=1
-else
-  export NPROC_PER_NODE="${NPROC_PER_NODE:-${GPUS_PER_NODE}}"
-fi
+export NPROC_PER_NODE="${NPROC_PER_NODE:-${GPUS_PER_NODE}}"
 
 resolve_batch_partition "${num_nodes}"
 
@@ -69,9 +63,6 @@ submit_one() {
   local -a sbatch_cmd=(sbatch)
   if [[ "${use_exclusive}" == "1" ]]; then
     sbatch_cmd+=(--exclusive)
-  fi
-  if [[ -n "${SLURM_EXCLUDE:-}" ]]; then
-    sbatch_cmd+=(--exclude="${SLURM_EXCLUDE}")
   fi
 
   sbatch_cmd+=(

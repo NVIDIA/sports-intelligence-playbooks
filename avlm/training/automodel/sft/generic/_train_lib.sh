@@ -9,8 +9,6 @@ _GENERIC_TRAIN_LIB_LOADED=1
 
 _GENERIC_LIB_DIR="$(cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 _AVLM_UTILS_DIR="$(cd -- "${_GENERIC_LIB_DIR}/../../../../utils" && pwd)"
-# shellcheck source=../../_train_common.sh
-source "${_GENERIC_LIB_DIR}/../../_train_common.sh"
 
 generic_load_recipe_env() {
   local recipe_yaml="${1:?recipe YAML path required}"
@@ -41,8 +39,7 @@ generic_load_recipe_env() {
     DISPATCHER=model.backend.dispatcher \
     CKPT_EVERY_STEPS=step_scheduler.ckpt_every_steps \
     VAL_EVERY_STEPS=step_scheduler.val_every_steps \
-    VAL_SAMPLE_RATIO=validation_dataset.sample_ratio \
-    LOSS_FN_TARGET=loss_fn._target_)"
+    VAL_SAMPLE_RATIO=validation_dataset.sample_ratio)"
   apply_yaml_exports_preserving_cli "${_yaml_params}"
   finalize_wandb_mode_env "${recipe_yaml}"
   if [[ "${_recipe_tp}" != "${AUTOMODEL_NEMOTRON_OMNI_PARALLELISM[tp]}" ||
@@ -66,7 +63,7 @@ generic_load_recipe_env() {
     : "${COLLATE_MAX_LENGTH:?dataloader.collate_fn.max_length missing in ${recipe_yaml} (required when use_sequence_packing: false)}"
   fi
   export VAL_SAMPLE_RATIO USE_SEQUENCE_PACKING PACK_SIZE GC_EVERY_STEPS CKPT_EVERY_STEPS VAL_EVERY_STEPS
-  export DISPATCHER COLLATE_MAX_LENGTH MAX_VIDEO_FRAMES LOSS_FN_TARGET
+  export DISPATCHER COLLATE_MAX_LENGTH MAX_VIDEO_FRAMES
 }
 
 generic_validate_parallelism_layout() {
@@ -98,6 +95,14 @@ generic_validate_parallelism_layout() {
   fi
 }
 
+generic_export_cpu_memory_env() {
+  export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
+  export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
+  export MKL_NUM_THREADS="${MKL_NUM_THREADS:-1}"
+  export OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS:-1}"
+  export NUMEXPR_NUM_THREADS="${NUMEXPR_NUM_THREADS:-1}"
+}
+
 generic_resolve_output_dirs() {
   generic_validate_parallelism_layout "${NPROC_PER_NODE}"
   : "${MODEL_NAME:?Set MODEL_NAME in launch_local.yaml}"
@@ -109,6 +114,15 @@ generic_resolve_output_dirs() {
   mkdir -p "${OUTPUT}" "${CHECKPOINT_DIR}"
   [[ "${WANDB_MODE:-disabled}" == "disabled" ]] || mkdir -p "${WANDB_DIR}"
   echo "info: checkpoint_dir=${CHECKPOINT_DIR}" >&2
+}
+
+generic_prepare_deepep() {
+  ensure_deepep
+  [[ "${SKIP_DEEPEP_WHEEL_CHECK:-0}" == "1" ]] || {
+    local _py=/opt/venv/bin/python3
+    [[ -x "${_py}" ]] || _py=$(command -v python3)
+    "${_py}" "${REPO_ROOT}/wheels/deepep/check_deepep_wheel.py" --pretrain
+  }
 }
 
 generic_launch_automodel() {
@@ -158,18 +172,85 @@ generic_train() {
 
   export GC_EVERY_STEPS="${GC_EVERY_STEPS:-1}"
   generic_resolve_output_dirs
-  automodel_print_batch_layout local 1
+
+  {
+    local _world="${NPROC_PER_NODE}"
+    local _tp="${AUTOMODEL_NEMOTRON_OMNI_PARALLELISM[tp]}"
+    local _pp="${AUTOMODEL_NEMOTRON_OMNI_PARALLELISM[pp]}"
+    local _cp="${AUTOMODEL_NEMOTRON_OMNI_PARALLELISM[cp]}"
+    local _dp=$((_world / (_tp * _cp * _pp)))
+    local _local_bs=1
+    local _ga=0
+    if [[ "${_dp}" -gt 0 && "${GLOBAL_BATCH_SIZE}" -gt 0 ]]; then
+      _ga=$((GLOBAL_BATCH_SIZE / (_local_bs * _dp)))
+    fi
+    echo "info: global_batch_size=${GLOBAL_BATCH_SIZE} (DP=${_dp}, ${_world} GPU ranks)" >&2
+    echo "info: grad_accum_steps=${_ga} (local_batch_size=${_local_bs} × dp_size=${_dp})" >&2
+  }
 
   local -a _extra_args=(
     --step_scheduler.global_batch_size="${GLOBAL_BATCH_SIZE}"
     --dataset.max_video_frames="${MAX_VIDEO_FRAMES}"
     --validation_dataset.max_video_frames="${MAX_VIDEO_FRAMES}"
   )
-  training_append_dataloader_mode_args _extra_args
-  training_append_automodel_step_scheduler_args _extra_args if_set
-  training_append_automodel_optional_cli_args _extra_args
-  automodel_log_dataloader_mode 1
-  automodel_log_loss_fn_mode
+  if [[ "${USE_SEQUENCE_PACKING}" == "1" ]]; then
+    _extra_args+=(
+      --dataloader.use_sequence_packing=true
+      --dataloader.packed_sequence.max_length="${PACK_SIZE}"
+      --dataloader.packed_sequence.pack_size="${PACK_SIZE}"
+      --dataloader.packed_sequence.collate_max_length="${PACK_SIZE}"
+      --model.llm_config.output_hidden_states=true
+      --loss_fn._target_=nemo_automodel.components.loss.linear_ce.FusedLinearCrossEntropy
+    )
+  else
+    _extra_args+=(
+      --packed_sequence.pack_size=0
+      --packed_sequence.max_length=0
+      --dataloader.use_sequence_packing=false
+      --dataloader.collate_fn.max_length="${COLLATE_MAX_LENGTH}"
+      --dataloader.collate_fn.max_video_frames="${MAX_VIDEO_FRAMES}"
+      --validation_dataloader.collate_fn.max_length="${COLLATE_MAX_LENGTH}"
+      --validation_dataloader.collate_fn.max_video_frames="${MAX_VIDEO_FRAMES}"
+      --model.llm_config.output_hidden_states=false
+      --loss_fn._target_=nemo_automodel.components.loss.masked_ce.MaskedCrossEntropy
+    )
+  fi
+  _extra_args+=(
+    --step_scheduler.gc_every_steps="${GC_EVERY_STEPS}"
+    --step_scheduler.ckpt_every_steps="${CKPT_EVERY_STEPS}"
+  )
+  if [[ -n "${VAL_EVERY_STEPS:-}" ]]; then
+    _extra_args+=(--step_scheduler.val_every_steps="${VAL_EVERY_STEPS}")
+  fi
+  if [[ ${#WANDB_OVERRIDES[@]} -gt 0 ]]; then
+    _extra_args+=("${WANDB_OVERRIDES[@]}")
+  fi
+  if [[ -n "${WANDB_MODE:-}" ]]; then
+    _extra_args+=(--wandb.mode="${WANDB_MODE}")
+  fi
+  if [[ -n "${CHECKPOINT_DIR:-}" ]]; then
+    _extra_args+=(--checkpoint.checkpoint_dir="${CHECKPOINT_DIR}")
+  fi
+  if [[ -n "${MAX_STEPS:-}" ]]; then
+    _extra_args+=(--step_scheduler.max_steps="${MAX_STEPS}")
+  fi
+  if [[ -n "${DISPATCHER:-}" ]]; then
+    _extra_args+=(--model.backend.dispatcher="${DISPATCHER}")
+  fi
+  if [[ "${FAKE_BALANCED_GATE:-0}" == "1" ]]; then
+    _extra_args+=(--model.backend.fake_balanced_gate=true)
+  fi
+  if [[ -n "${VAL_SAMPLE_RATIO:-}" ]]; then
+    _extra_args+=(--validation_dataset.sample_ratio="${VAL_SAMPLE_RATIO}")
+  fi
+  if [[ -n "${VAL_MAX_PACKS:-}" ]]; then
+    _extra_args+=(--validation_dataloader.packed_sequence.max_packs="${VAL_MAX_PACKS}")
+  fi
+  if [[ "${USE_SEQUENCE_PACKING}" == "1" && -n "${PACK_SIZE:-}" ]]; then
+    echo "info: sequence packing enabled (pack_size=${PACK_SIZE})" >&2
+  else
+    echo "info: sequence packing disabled (collate max_length=${COLLATE_MAX_LENGTH}, frames=${MAX_VIDEO_FRAMES})" >&2
+  fi
   cd "${AUTOMODEL_CODE_ROOT}"
 
   if [[ "${NPROC_PER_NODE}" -gt 1 ]]; then

@@ -34,7 +34,7 @@ MB_BRIDGE_CLI_OVERRIDE_KEYS=(
   CACHE_DIR CONTAINER_IMAGE
   CONTAINER_MOUNT_HOST JOB_NAME SKIP_UV_SYNC partition SLURM_TIME_LIMIT CKPT_LAYOUT_TAG CHECKPOINT_DIR
   EXIT_MINS_BEFORE_LIMIT
-  TRAIN_JSONL VAL_JSONL VIDEO_ROOT MAX_VIDEO_FRAMES VIDEO_SAMPLE_FPS VIDEO_DECODE
+  TRAIN_JSONL VAL_JSONL VIDEO_ROOT MAX_VIDEO_FRAMES VIDEO_SAMPLE_FPS
   DATALOADER_NUM_WORKERS GC_EVERY_STEPS GC_EVERY_ITERS
   FREEZE_LANGUAGE_MODEL FREEZE_VISION_MODEL FREEZE_VISION_PROJECTION FREEZE_SOUND_ENCODER FREEZE_SOUND_PROJECTION
   OPTIMIZER_LR OPTIMIZER_WEIGHT_DECAY OPTIMIZER_ADAM_BETA1 OPTIMIZER_ADAM_BETA2 CLIP_GRAD_MAX_NORM
@@ -841,34 +841,4 @@ mb_validate_parallelism_layout() {
     mb_log_warn "world_size=${_world} is not a multiple of required=${_required}"
   fi
   mb_log_info "parallelism TP=${_tp} EP=${_ep} (world=${_world}, required=${_required})"
-}
-
-mb_ensure_nvdec() {
-  [[ "${1:-${VIDEO_DECODE:-decord}}" == "nvdec" ]] || return 0
-  local _requirements="${_MB_COMMON_DIR}/requirements-nvdec.txt"
-  local _spec _py="${UV_PROJECT_ENVIRONMENT}/bin/python"
-  _spec="$(awk '!/^#/ && NF {print $0}' "${_requirements}")"
-  if "${_py}" -c 'import importlib.metadata, sys; sys.exit(importlib.metadata.version("PyNvVideoCodec") != sys.argv[1])' "${_spec##*==}" 2>/dev/null; then
-    return 0
-  fi
-  local -a _target=()
-  if mb_container_env_active; then
-    _target=(--target "$(mb_container_extra_pkgs_dir)" --upgrade)
-  fi
-  # Preserve the runtime's pinned CUDA and NumPy dependencies.
-  "${_py}" -m pip install --no-deps "${_target[@]}" -r "${_requirements}"
-}
-
-mb_prepare_inference_video() {
-  local _decode
-  _decode="$(python - "${INFERENCE_CONFIG:?INFERENCE_CONFIG must be set}" <<'PYCODE'
-import sys
-import yaml
-
-with open(sys.argv[1]) as stream:
-    config = yaml.safe_load(stream)
-print(config.get("video_decode", "decord"))
-PYCODE
-)" || return 1
-  mb_ensure_nvdec "${_decode}"
 }

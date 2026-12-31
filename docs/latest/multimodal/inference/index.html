@@ -9,7 +9,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta content="Sports Intelligence Playbooks" name="project-name" />
-<meta content="1.6.0" name="docs-version" />
+<meta content="1.5.0" name="docs-version" />
 
     <title>Inference &#8212; Sports Intelligence Playbooks</title>
   
@@ -48,7 +48,7 @@
 
 
     <script rel="preload" src="../../_static/modal-table.js"></script>
-    <script src="../../_static/documentation_options.js?v=cfbabd6b"></script>
+    <script src="../../_static/documentation_options.js?v=f8f0f945"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.17.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = '../versions1.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.6.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.5.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -76,7 +76,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="" />
-    <meta name="docbuild:last-update" content="Dec 30, 2026"/>
+    <meta name="docbuild:last-update" content="Nov 03, 2026"/>
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -328,7 +328,7 @@
 <nav class="bd-docs-nav bd-links"
      aria-label="Table of Contents">
   <p class="bd-links__title" role="heading" aria-level="1">Table of Contents</p>
-  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Build &amp; Deploy</span></p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Multimodal Language Models</span></p>
 <ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../data_curation.html">Data Curation</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../training/index.html">Training</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -339,24 +339,6 @@
 </details></li>
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">Inference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../evaluation.html">Evaluation</a></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../runtime_optimization/index.html">Runtime Optimization</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../runtime_optimization/quantization.html">Quantization</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../runtime_optimization/nvdec.html">GPU Video Preprocessing</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../deployment/index.html">Deployment</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../deployment/vllm.html">vLLM serving</a></li>
-</ul>
-</details></li>
-</ul>
-<p aria-level="2" class="caption" role="heading"><span class="caption-text">Examples &amp; Learnings</span></p>
-<ul class="nav bd-sidenav">
-<li class="toctree-l1 has-children"><a class="reference internal" href="../sports/index.html">Reference Sports</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../sports/tennis.html">Tennis</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../sports/basketball.html">Basketball</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1"><a class="reference internal" href="../published_checkpoints.html">Published Checkpoints</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../learnings.html">Learnings</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../learnings/dataset_size_and_boundary_sensitivity.html">Data Size Impact</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../learnings/effective_input_resolution.html">Frame Resolution Impact</a></li>
@@ -365,11 +347,21 @@
 <li class="toctree-l2"><a class="reference internal" href="../learnings/vision_encoder_and_fine_grained_perception.html">Vision Encoder Impact</a></li>
 </ul>
 </details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../sports/index.html">Reference Sports</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../sports/tennis.html">Tennis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../sports/basketball.html">Basketball</a></li>
 </ul>
-<p aria-level="2" class="caption" role="heading"><span class="caption-text">Performance &amp; Support</span></p>
-<ul class="nav bd-sidenav">
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="../published_checkpoints.html">Published Checkpoints</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../runtime_optimization/index.html">Runtime Optimization</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../runtime_optimization/quantization.html">Quantization</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../deployment/index.html">Deployment</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../deployment/vllm.html">vLLM serving</a></li>
+</ul>
+</details></li>
 <li class="toctree-l1"><a class="reference internal" href="../perf_benchmarking.html">Performance</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../model_support_matrix.html">Model Support Matrix</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul class="nav bd-sidenav">
@@ -429,18 +421,20 @@
 <h1>Inference<a class="headerlink" href="#inference" title="Link to this heading">#</a></h1>
 <p>After fine-tuning, we run inference to generate predictions and evaluate model quality. Keep the video preprocessing and text prompt style/template consistent with training: frame rate (<code class="code docutils literal notranslate"><span class="pre">video_fps</span></code>) and resolution settings affect how much spatial and temporal detail the model sees, and mismatches in preprocessing or prompting can shift results on fine-grained sports QA.</p>
 <p>This section covers distributed inference (interactive and <code class="code docutils literal notranslate"><span class="pre">sbatch</span></code>) for the <a class="reference external" href="https://huggingface.co/nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16">reference base model used by the current examples</a> and checkpoints from our training stacks. Use the backend that matches how the checkpoint was produced: <strong>NeMo AutoModel</strong> for Hugging Face weights (base, SFT, or LoRA), or <strong>Megatron-Bridge</strong> for Megatron-format.</p>
-<p>See the <a class="reference internal" href="../model_support_matrix.html"><span class="doc">Model Support Matrix</span></a> for models supported
-by each inference backend.</p>
 <p><strong>Runbook (commands and smoke examples):</strong> <a class="reference external" href="https://github.com/NVIDIA/sports-intelligence-playbooks/blob/main/avlm/inference/README.md">avlm/inference/README.md</a>.</p>
 <p><strong>Environment variables and overrides:</strong> <a class="reference external" href="https://github.com/NVIDIA/sports-intelligence-playbooks/blob/main/avlm/inference/INFERENCE_ENV_VARS.MD">inference environment reference</a>.</p>
 <section id="setup">
 <h2>Setup<a class="headerlink" href="#setup" title="Link to this heading">#</a></h2>
 <p>Inference code lives in the <a class="reference external" href="https://github.com/NVIDIA/sports-intelligence-playbooks">Sports Intelligence Playbooks</a> repo at <code class="code docutils literal notranslate"><span class="pre">avlm/inference/</span></code> (shared driver: <code class="code docutils literal notranslate"><span class="pre">common/run_inference.py</span></code>). Clone the repo, <code class="code docutils literal notranslate"><span class="pre">cd</span></code> to its root, and run all launch commands from there.</p>
+<section id="containers">
+<h3>Containers<a class="headerlink" href="#containers" title="Link to this heading">#</a></h3>
+<p>Set <code class="code docutils literal notranslate"><span class="pre">CONTAINER_IMAGE</span></code> in each backend’s <code class="code docutils literal notranslate"><span class="pre">slurm/launch_local.yaml</span></code> (copy from <code class="code docutils literal notranslate"><span class="pre">launch.yaml</span></code>).</p>
+<ul class="simple">
+<li><p><strong>AutoModel inference:</strong> <a class="reference external" href="https://catalog.ngc.nvidia.com/orgs/nvidia/containers/nemo-automodel/26.06">nemo-automodel:26.06</a></p></li>
+<li><p><strong>Megatron-Bridge inference:</strong> <a class="reference external" href="https://catalog.ngc.nvidia.com/orgs/nvidia/containers/nemo/26.06">nemo:26.06</a></p></li>
+</ul>
+<p>On Slurm with <strong>enroot</strong>, convert the NGC image once to <code class="code docutils literal notranslate"><span class="pre">.sqsh</span></code> (see <a class="reference internal" href="../training/setup.html"><span class="doc">Setup</span></a>). Point <code class="code docutils literal notranslate"><span class="pre">CONTAINER_IMAGE</span></code> at the resulting path.</p>
 </section>
-<section id="container-selection">
-<h2>Container Selection<a class="headerlink" href="#container-selection" title="Link to this heading">#</a></h2>
-<p>See the <a class="reference internal" href="../model_support_matrix.html"><span class="doc">Model Support Matrix</span></a> for the compatible
-container for each model and set <code class="code docutils literal notranslate"><span class="pre">CONTAINER_IMAGE</span></code> in each backend’s <code class="code docutils literal notranslate"><span class="pre">slurm/launch_local.yaml</span></code> (copy from <code class="code docutils literal notranslate"><span class="pre">launch.yaml</span></code>).</p>
 <section id="two-backends-pick-one">
 <h3>Two Backends (Pick One)<a class="headerlink" href="#two-backends-pick-one" title="Link to this heading">#</a></h3>
 <p>Pick one of the following based on the framework you used for training.</p>
@@ -462,8 +456,8 @@ container for each model and set <code class="code docutils literal notranslate"
 <td><p>Bridge DDP (non-FSDP) or FSDP SFT checkpoint, or base checkpoint + LoRA adapter</p></td>
 </tr>
 <tr class="row-odd"><td><p>Container</p></td>
-<td><p>See <a class="reference internal" href="../model_support_matrix.html"><span class="doc">Model Support Matrix</span></a></p></td>
-<td><p>See <a class="reference internal" href="../model_support_matrix.html"><span class="doc">Model Support Matrix</span></a></p></td>
+<td><p><a class="reference external" href="https://catalog.ngc.nvidia.com/orgs/nvidia/containers/nemo-automodel/26.06">nemo-automodel:26.06</a></p></td>
+<td><p><a class="reference external" href="https://catalog.ngc.nvidia.com/orgs/nvidia/containers/nemo/26.06">nemo:26.06</a></p></td>
 </tr>
 <tr class="row-even"><td><p>Launcher path</p></td>
 <td><p><code class="code docutils literal notranslate"><span class="pre">avlm/inference/automodel/slurm/</span></code></p></td>
@@ -767,8 +761,8 @@ avlm/inference/outputs/&lt;INFERENCE_NAME&gt;/predictions.json
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#setup">Setup</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#container-selection">Container Selection</a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#setup">Setup</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#containers">Containers</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#two-backends-pick-one">Two Backends (Pick One)</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#shared-layout">Shared Layout</a></li>
 </ul>
@@ -878,7 +872,7 @@ avlm/inference/outputs/&lt;INFERENCE_NAME&gt;/predictions.json
 </div>
       
         <div class="footer-item"><p class="last-updated">
-  Last updated on Dec 30, 2026.
+  Last updated on Nov 03, 2026.
   <br/>
 </p></div>
       

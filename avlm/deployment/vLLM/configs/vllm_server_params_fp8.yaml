@@ -3,13 +3,13 @@
 #
 # ModelOpt FP8 — pick ONE GPU block below (comment the other). MODEL_PATH overrides model_path.
 #
-#   SERVE_CONFIG=avlm/deployment/vLLM/configs/vllm_server_params_nano_omni_fp8.yaml \
+#   SERVE_CONFIG=avlm/deployment/vLLM/configs/vllm_server_params_fp8.yaml \
 #     bash avlm/deployment/vLLM/vllm_server.sh start
 # Client: VLLM_CHAT_MODEL=nemotron_3_nano_omni_fp8
 
-model_path: nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-FP8
+# model_path: nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-FP8
 # Default export of quantize.sh with configs/quantization_hf_tennis.yaml (<QUANT_RUN_LABEL>-<QUANT_FORMAT>-hf).
-# model_path: ${REPO_ROOT}/quantization_workspace/models/nemotron-3-nano-omni-sft-hubcalib-fp8-hf
+model_path: ${REPO_ROOT}/quantization_workspace/models/nemotron-3-nano-omni-sft-hubcalib-fp8-hf
 
 cache_dir: ${REPO_ROOT}/.cache
 
@@ -28,10 +28,7 @@ vllm_kv_cache_memory: 8589934592
 
 num_frames: 128
 fps: 2
-video_decode: decord  # Raw RGB; auto permits OpenCV fallback; nvdec uses GPU decoding.
-# Reuse a repeated video: skip a second decode, then reuse its features and prompt prefix.
-# false decodes every request and disables prefix caching and the multimodal processor cache.
-enable_media_cache: true
+video_backend: hub_checkpoint
 video_pruning_rate: 0.0
 
 vllm_quantization: modelopt

@@ -67,10 +67,10 @@ With `local_batch_size=1` (recipe default):
 
 | Variable | Default / source | Description |
 |---|---|---|
-| `CACHE_DIR` | `launch_local.yaml` | Writable root for Hugging Face, Triton, PyTorch Inductor, process tmp, and installed runtime dependencies (`setup_cache_dir_env`: `huggingface/`, `triton/`, `torchinductor/`, `tmp/`; `TMPDIR` is `/tmp/$USER/avlm-cache-tmp` → `${CACHE_DIR}/tmp` for Unix-socket length limits) |
+| `CACHE_DIR` | `launch_local.yaml` | Writable root for Hugging Face, Triton, and installed runtime dependencies |
 | `AUTOMODEL_CODE_ROOT` | `/opt/Automodel` | AutoModel source tree used for training |
 | `AUTOMODEL_GIT_BOOTSTRAP` | `0` | Set `1` to use a pinned git checkout instead of the container copy |
-| `AUTOMODEL_GIT_DIR` | `${CACHE_DIR}/Automodel-<revision>` | Revision-specific git checkout; an existing directory must already match the requested pin |
+| `AUTOMODEL_GIT_DIR` | `${CACHE_DIR}/Automodel` | Git checkout directory |
 | `AUTOMODEL_GIT_REF` | Repository pin | Git revision used by bootstrap |
 | `HF_HUB_OFFLINE` | `1` | Hugging Face offline mode |
 
@@ -93,7 +93,6 @@ With `local_batch_size=1` (recipe default):
 | `SLURM_ACCOUNT_RACE` | `launch_local.yaml` | Enable multi-account racing |
 | `SLURM_ACCOUNTS_RACE` | `launch_local.yaml` | Accounts used for racing |
 | `SLURM_TIME_LIMIT` | `launch_local.yaml` | Allocation time limit |
-| `EXIT_MINS_BEFORE_LIMIT` | `launch_local.yaml` (`10` in template) | When Slurm has fewer than this many minutes left, save a checkpoint for the current step and exit cleanly. Set `0` to disable. Override on submit: `EXIT_MINS_BEFORE_LIMIT=15 bash .../sbatch_starter.sh`. |
 | `SUBMIT_DETACH` | `1` | For multi-account racing, `1` polls in the background and `0` polls in the foreground |
 | `RACE_POLL_INTERVAL` | `5` | Seconds between Slurm account-race polls |
 | `LOGS_DIR` | Launcher log directory | Batch log directory |

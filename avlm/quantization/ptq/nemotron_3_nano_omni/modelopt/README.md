@@ -21,7 +21,7 @@ On a Slurm cluster, import that same image to squashfs and let `slurm/launch_int
 
 ```bash
 enroot import -o nemo_26_06_00.sqsh \
-  'docker://nvcr.io#nvidia/nemo:26.06.00'
+  docker://nvcr.io/nvidia/nemo:26.06.00
 ```
 
 ```bash
@@ -114,14 +114,4 @@ The exported checkpoint is `${WORKSPACE}/models/${QUANT_RUN_LABEL}-${QUANT_FORMA
 
 ## 6. Serve
 
-Set `MODEL_PATH` to the matching `hf_quant_export_path` printed for each run; otherwise these configs serve the published models:
-
-```bash
-SERVE_CONFIG=avlm/deployment/vLLM/configs/vllm_server_params_nano_omni_fp8.yaml \
-MODEL_PATH=/path/to/fp8-export \
-  bash avlm/deployment/vLLM/vllm_server.sh start
-
-SERVE_CONFIG=avlm/deployment/vLLM/configs/vllm_server_params_nano_omni_nvfp4.yaml \
-MODEL_PATH=/path/to/nvfp4-export \
-  bash avlm/deployment/vLLM/vllm_server.sh start
-```
+Point vLLM at the export directory (log line `info: hf_quant_export_path=<path>`). Use `quantization=modelopt` for FP8 and `modelopt_fp4` for NVFP4, and `--kv-cache-dtype fp8` for these checkpoints. Server examples are under `avlm/deployment/vLLM/`.

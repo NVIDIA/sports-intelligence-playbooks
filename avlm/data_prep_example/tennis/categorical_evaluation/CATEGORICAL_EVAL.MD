@@ -230,7 +230,6 @@ Regenerate the categorical dataset (no LLM call required with the current config
 ```bash
 python prepare_training_data_pipeline.py \
   --mode categorical \
-  --video-root /path/to/videos \
   --input-dir aggregated_data_complete \
   --output-dir ../../data/categorical_data_v2 \
   --max-workers 8

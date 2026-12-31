@@ -92,7 +92,6 @@ DRY_RUN=1 — resolved sbatch config (no directories created, no submit)
   GLOBAL_BATCH_SIZE ${GLOBAL_BATCH_SIZE:-<from recipe>}
   DISPATCHER        ${DISPATCHER:-<from recipe>}
   VAL_SAMPLE_RATIO  ${VAL_SAMPLE_RATIO:-<from recipe>}
-  VAL_MAX_BATCHES   ${VAL_MAX_BATCHES:-<uncapped>}
   GC_EVERY_STEPS    ${GC_EVERY_STEPS:-<from recipe>}
 
 EOF
@@ -185,7 +184,6 @@ _lora_print_submit_log_header() {
   echo "  val_every_steps    ${VAL_EVERY_STEPS}"
   echo "  dispatcher         ${DISPATCHER}"
   echo "  val_sample_ratio   ${VAL_SAMPLE_RATIO}"
-  echo "  val_max_batches    ${VAL_MAX_BATCHES:-<uncapped>}"
   echo "  parallelism        TP=${_tp} PP=${_pp} CP=${_cp} EP=${EP}"
   echo "  partition          ${partition}"
   echo "  exclusive          ${use_exclusive}"
@@ -236,9 +234,6 @@ submit_one() {
   local -a sbatch_cmd=(sbatch)
   if [[ "${use_exclusive}" == "1" ]]; then
     sbatch_cmd+=(--exclusive)
-  fi
-  if [[ -n "${SLURM_EXCLUDE:-}" ]]; then
-    sbatch_cmd+=(--exclude="${SLURM_EXCLUDE}")
   fi
   sbatch_cmd+=(
     --job-name="${job_name}"
