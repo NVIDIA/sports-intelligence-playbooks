@@ -6,14 +6,12 @@
 # nemo-automodel:26.06 and writes it to wheels/deepep/.
 #
 # Usage (login node):
-#   CONTAINER_IMAGE=/path/to/nemo-automodel_26_06.sqsh \
-#     bash wheels/deepep/building/run_build_in_container.sh
+#   bash wheels/deepep/building/run_build_in_container.sh
 #
 # Docs: wheels/deepep/DEEPEP.MD
 #
 # Override arch list (A100-only, faster):
-#   CONTAINER_IMAGE=/path/to/nemo-automodel_26_06.sqsh DEEPEP_CUDA_ARCH_LIST="8.0" \
-#     bash wheels/deepep/building/run_build_in_container.sh
+#   DEEPEP_CUDA_ARCH_LIST="8.0" bash wheels/deepep/building/run_build_in_container.sh
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -25,7 +23,7 @@ PROJECT_ROOT="${REPO_ROOT}"
 
 SLURM_ACCOUNT="${SLURM_ACCOUNT:-ai4m_sportscaster}"
 PARTITION="${PARTITION:-interactive_singlenode}"
-: "${CONTAINER_IMAGE:?Set CONTAINER_IMAGE to the nemo-automodel .sqsh path}"
+CONTAINER_IMAGE="${CONTAINER_IMAGE:-/lustre/path/to/nemo-automodel_26_06.sqsh}"  # REPLACE_ME
 WORKDIR="${WORKDIR:-${PROJECT_ROOT}}"
 JOB_NAME="${JOB_NAME:-deepep_wheel_build}"
 BUILD_TIME="${BUILD_TIME:-4:00:00}"

@@ -6,7 +6,7 @@ This repository provides a starter kit for sports-intelligence built on **NVIDIA
 
 Public recipes cover generic fine-tuning; these playbooks are a sports-focused multimodal baseline with video/audio data, eval, and distributed train/infer workflows wired in. The training and inference scripts themselves are still generic enough to reuse for other multimodal applications beyond sports.
 
-> **Model compatibility:** See the [Model Support Matrix](https://nvidia.github.io/sports-intelligence-playbooks/latest/multimodal/model_support_matrix.html) for supported models and their training, inference, quantization, serving, and video-decoding features.
+> **Model compatibility:** Current recipes and configurations have been tested with the reference model documented in the training guide. The NeMo AutoModel stack supports [additional models](https://github.com/NVIDIA-NeMo/Automodel/tree/main/nemo_automodel/components/models), and support for additional multimodal models is planned after testing confirms they meet our quality bar for sports intelligence.
 
 **What you get**
 
@@ -28,8 +28,8 @@ The playbooks cover one full AVLM round—from collecting and annotating multimo
 
 Two training stacks:
 
-- **[NeMo AutoModel](https://github.com/NVIDIA-NeMo/Automodel)** — full SFT and LoRA; generic (local) and Slurm launchers; use the model-specific container listed under [Compatible Container](#compatible-container).
-- **[Megatron-Bridge](https://github.com/NVIDIA-NeMo/Megatron-Bridge)** — full SFT and LoRA; generic (local) and Slurm launchers; use the model-specific container listed under [Compatible Container](#compatible-container).
+- **[NeMo AutoModel](https://github.com/NVIDIA-NeMo/Automodel)** — full SFT and LoRA; generic (local) and Slurm launchers; container [`nemo-automodel:26.06.00`](https://catalog.ngc.nvidia.com/orgs/nvidia/-/containers/nemo-automodel/26.06.00).
+- **[Megatron-Bridge](https://github.com/NVIDIA-NeMo/Megatron-Bridge)** — full SFT and LoRA; generic (local) and Slurm launchers; container [`nemo:26.06.00`](https://catalog.ngc.nvidia.com/orgs/nvidia/-/containers/nemo/26.06.00).
 
 **AutoModel** trains on Hugging Face checkpoints and is the easier on-ramp for most users. **Megatron-Bridge** uses Megatron-format checkpoints and richer parallelism (after HF→Megatron conversion), which is better when you need that scale and control.
 
@@ -119,71 +119,39 @@ Full walkthrough: [training setup](https://nvidia.github.io/sports-intelligence-
 
 Clone this repo, `cd` to the root, and run launchers from there. Choose **one** stack under `avlm/training/` — AutoModel (HF checkpoints) or Megatron-Bridge (Megatron checkpoints + Bridge recipes).
 
-### Docker GPU setup (non-Slurm)
+### Containers
 
-On Ubuntu, install [Docker Engine](https://docs.docker.com/engine/install/ubuntu/) and follow the [NVIDIA Container Toolkit installation and Docker configuration guide](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), including its GPU driver prerequisites. On Windows, first [set up WSL2](https://learn.microsoft.com/en-us/windows/wsl/install) when using Docker Engine inside Ubuntu on WSL2.
-
-Before downloading models, verify that Docker can access the GPU:
-
-```bash
-docker run --rm --gpus all ubuntu:24.04 nvidia-smi
-```
-
-The output should list your GPU and driver. These Docker setup steps do not apply to managed Slurm/enroot environments.
-
-### Compatible Container
-
-Use the container version listed for the model and backend.
-
-| Model | Backend | Compatible container |
-|-------|---------|----------------------|
-| Nemotron-3-Nano-Omni-30B-A3B | AutoModel | [`nemo-automodel:26.06.00`](https://catalog.ngc.nvidia.com/orgs/nvidia/-/containers/nemo-automodel/26.06.00) |
-| Nemotron-3-Nano-Omni-30B-A3B | Megatron-Bridge | [`nemo:26.06.00`](https://catalog.ngc.nvidia.com/orgs/nvidia/-/containers/nemo/26.06.00) |
-| NVIDIA-Nemotron-3.5-Super-VL-120B-A12B | AutoModel | `nemo-automodel:26.06.00` |
-| Qwen3.5-4B | AutoModel | `nemo-automodel:26.10.00` |
-| Qwen3.5-9B | AutoModel | `nemo-automodel:26.10.00` |
-
-The provided Qwen recipes use the 26.10 processor behavior and packed compact
-Transformer Engine attention. Qwen training and inference are not supported
-with the 26.06 container in these playbooks.
+| Stack | NGC container |
+|-------|---------------|
+| AutoModel | [`nemo-automodel:26.06.00`](https://catalog.ngc.nvidia.com/orgs/nvidia/-/containers/nemo-automodel/26.06.00) |
+| Megatron-Bridge | [`nemo:26.06.00`](https://catalog.ngc.nvidia.com/orgs/nvidia/-/containers/nemo/26.06.00) |
 
 Pull and run with Docker (e.g. for local GPUs / `generic/` training):
 
 ```bash
 # NeMo AutoModel
 docker pull nvcr.io/nvidia/nemo-automodel:26.06.00
-# Qwen3.5
-docker pull nvcr.io/nvidia/nemo-automodel:26.10.00
 docker run --gpus all -it --rm \
-  --ulimit=nofile=32768:1048576 \
   -v "$PWD":/workspace -w /workspace \
   nvcr.io/nvidia/nemo-automodel:26.06.00 bash
 
 # NeMo Framework (Megatron-Bridge)
 docker pull nvcr.io/nvidia/nemo:26.06.00
 docker run --gpus all -it --rm \
-  --ulimit=nofile=32768:1048576 \
   -v "$PWD":/workspace -w /workspace \
   nvcr.io/nvidia/nemo:26.06.00 bash
 ```
-
-The open-file limit helps prevent “Too many open files” errors during inference.
-The host must support the requested hard limit.
 
 On Slurm clusters that use **enroot**, convert each NGC image once to a `.sqsh` squashfs file for job launches (no Docker daemon on compute nodes). Then set `CONTAINER_IMAGE` in `launch_local.yaml` to that `.sqsh` path:
 
 ```bash
 # NeMo AutoModel
 enroot import -o nemo-automodel_26_06.sqsh \
-  'docker://nvcr.io#nvidia/nemo-automodel:26.06.00'
-
-# NeMo AutoModel for Qwen3.5
-enroot import -o nemo-automodel_26_10.sqsh \
-  'docker://nvcr.io#nvidia/nemo-automodel:26.10.00'
+  docker://nvcr.io/nvidia/nemo-automodel:26.06.00
 
 # NeMo Framework (Megatron-Bridge)
 enroot import -o nemo_26_06_00.sqsh \
-  'docker://nvcr.io#nvidia/nemo:26.06.00'
+  docker://nvcr.io/nvidia/nemo:26.06.00
 ```
 
 SFT and LoRA dirs share the same shape: `configs/` (recipe YAML), `generic/` (train when GPUs are already up), `slurm/` (interactive + `sbatch`). Copy `launch.yaml` → `launch_local.yaml`, then set `CONTAINER_IMAGE`, `CACHE_DIR`, and cluster fields. Framework code defaults to the container install (`/opt/Automodel` or `/opt/Megatron-Bridge`); optional git bootstrap is only for pinning a different upstream commit (see the stack guides).
@@ -199,7 +167,6 @@ SFT and LoRA dirs share the same shape: `configs/` (recipe YAML), `generic/` (tr
 Codec binaries are not included in this release. Training, inference, and data-prep workflows may install decode dependencies via pip when they are missing from the NeMo container, including:
 
 - **decord** (x86_64) / **decord2** (Linux aarch64, same `import decord`) — video frame decoding
-- **PyNvVideoCodec** — optional NVIDIA GPU-accelerated video decoding when `video_decode: nvdec`; Decord remains the default
 - **imageio-ffmpeg** — prebuilt **FFmpeg** when system FFmpeg is not available
 - **librosa** — audio decoding (with audioread fallbacks)
 

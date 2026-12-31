@@ -149,13 +149,6 @@ def _load_serve_scalars(path: Path) -> dict[str, str]:
     return values
 
 
-def _is_qwen() -> bool:
-    return (
-        os.environ.get("VLLM_MODEL_FAMILY")
-        or _load_serve_scalars(_serve_config_path()).get("model_family")
-    ) == "qwen3_5"
-
-
 def _int_env(name: str, default: int) -> int:
     raw = os.environ.get(name, "").strip()
     if not raw:
@@ -229,12 +222,7 @@ def _base_url(cfg: dict[str, str]) -> str:
 def _payload(video: Path, message: str, max_tokens: int, model: str) -> dict:
     video_token = os.environ.get("VLLM_VIDEO_TOKEN", "<video>")
     user_text = message if message.startswith(video_token) else f"{video_token}{message}"
-    is_qwen = _is_qwen()
-    if is_qwen:
-        user_text = message
-        cfg = _load_serve_scalars(_serve_config_path())
-        max_tokens = _int_env("VLLM_DEFAULT_MAX_TOKENS", int(cfg.get("max_tokens") or 256))
-    payload = {
+    return {
         "model": model,
         "max_tokens": max_tokens,
         "temperature": float(os.environ.get("VLLM_CHAT_TEMPERATURE", "0")),
@@ -252,9 +240,6 @@ def _payload(video: Path, message: str, max_tokens: int, model: str) -> dict:
             }
         ],
     }
-    if is_qwen:
-        del payload["mm_processor_kwargs"]
-    return payload
 
 
 def _check_health(base_url: str, timeout: float) -> None:

@@ -42,14 +42,6 @@ echo "============================================"
 datetime="$(date +%Y%m%d-%H%M%S)"
 log_file="${LOGS_DIR}/${SLURM_JOB_NAME}_${SLURM_JOB_ID}_${datetime}.log"
 
-# shellcheck source=../../../../../utils/_slurm_job_end_time.sh
-source "${REPO_ROOT}/avlm/utils/_slurm_job_end_time.sh"
-export_slurm_job_end_time_from_host
-echo "SLURM_JOB_END_TIME    = ${SLURM_JOB_END_TIME:-<unset>}"
-echo "SLURM_JOB_START_TIME  = ${SLURM_JOB_START_TIME:-<unset>}"
-echo "SLURM_TIMELIMIT       = ${SLURM_TIMELIMIT:-<unset>}"
-echo "EXIT_MINS_BEFORE_LIMIT= ${EXIT_MINS_BEFORE_LIMIT:-<unset>}"
-
 srun --nodes="${SLURM_NNODES}" \
   --ntasks="${SLURM_NNODES}" \
   --ntasks-per-node=1 \
@@ -71,10 +63,6 @@ srun --nodes="${SLURM_NNODES}" \
     export MASTER_PORT='${MASTER_PORT}'
     export SLURM_NNODES=${SLURM_NNODES}
     export SLURM_JOB_ID=${SLURM_JOB_ID}
-    export SLURM_JOB_START_TIME=${SLURM_JOB_START_TIME:-}
-    export SLURM_TIMELIMIT=${SLURM_TIMELIMIT:-}
-    export SLURM_JOB_END_TIME='${SLURM_JOB_END_TIME}'
-    export EXIT_MINS_BEFORE_LIMIT=${EXIT_MINS_BEFORE_LIMIT:-}
     # shellcheck source=_train_lib.sh
     source '${_TRAIN_LIB}'
     lora_init_launch '${_LORA_DIR}' batch

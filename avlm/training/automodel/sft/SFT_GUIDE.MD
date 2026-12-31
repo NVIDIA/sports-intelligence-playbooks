@@ -4,9 +4,6 @@ Sports video and audio carry signals—player motion, ball trajectory, timing, c
 
 This runbook covers full-parameter supervised fine-tuning (SFT) for Nemotron Omni with NeMo AutoModel: launch config, video metadata, generic and Slurm training, and optional inference validation. For LoRA, see the [AutoModel LoRA guide](../lora/LORA_GUIDE.MD).
 
-See the [Model Support Matrix](https://nvidia.github.io/sports-intelligence-playbooks/latest/multimodal/model_support_matrix.html) for models with AutoModel SFT support in the playbooks.
-Select the model-specific image from the [training container table](../../README.md#compatible-container).
-
 Run all commands from the **repo root**.
 
 > **Path note:** It is safest to resolve absolute host paths with `realpath` before adding them to a recipe or launch configuration. On some systems, paths contain symlinks—for example, `/home/...` may resolve to a storage path such as `/lustre/...`. Using the resolved path helps ensure it is accessible inside the container.
@@ -105,8 +102,7 @@ HF_HUB_OFFLINE=0 \
 
 ## Generic training
 
-Single-node training when GPUs are already available in the model-specific
-AutoModel container — no Slurm. Requires `sft/generic/launch_local.yaml`.
+Single-node training when GPUs are already available in `nemo-automodel:26.06` — no Slurm. Requires `sft/generic/launch_local.yaml`.
 
 ```bash
 MAX_STEPS=2 WANDB_MODE=offline MODEL_NAME=nemotron_omni_sft_generic_smoke \

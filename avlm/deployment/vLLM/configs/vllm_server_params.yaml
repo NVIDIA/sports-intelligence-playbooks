@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-# Default published tennis model. Swap model_path lines for consolidated SFT weights.
-# Override anytime: SERVE_CONFIG=.../vllm_server_params_nano_omni_fp8.yaml or MODEL_PATH=...
+# Default tennis serve (8× DP). Swap the two model_path lines for Hub vs consolidated SFT weights.
+# Override anytime: SERVE_CONFIG=.../vllm_server_params_fp8.yaml or MODEL_PATH=...
 #
 # HF greedy parity (tennis caption): keep vllm_enforce_eager false; do not set vllm_attention_backend.
 # Reasoning quant VRAM compare: a100_{fp8,nvfp4}.yaml or blackwell_{bf16,fp8,nvfp4}.yaml.
@@ -16,25 +16,22 @@ served_model_name: nemotron_3_nano_omni
 
 vllm_port: 12500
 tensor_parallel_size: 1
-data_parallel_size: 1
+data_parallel_size: 8
 pin_serve_gpus: true
-cuda_visible_devices: "0"
-# Eight copies (one per GPU):
-# data_parallel_size: 8
-# cuda_visible_devices: "0,1,2,3,4,5,6,7"
+cuda_visible_devices: "0,1,2,3,4,5,6,7"
+# One copy on GPU 0:
+# tensor_parallel_size: 1
+# data_parallel_size: 1
+# cuda_visible_devices: "0"
 
-# One 80 GB GPU. 128 frames fit in 32768; 131072 leaves too little KV cache.
-max_model_len: 32768
+# Long context for tennis 8×DP; num_frames: 128 requires sufficient max_model_len.
+max_model_len: 131072
 max_num_seqs: 4
 max_num_queued_reqs: 64
 
 num_frames: 128
 fps: 2
-video_decode: decord  # Raw RGB; auto permits OpenCV fallback; nvdec uses GPU decoding.
-enable_mps: false  # Share GPU execution between the frontend and model worker on one GPU.
-# Reuse a repeated video: skip a second decode, then reuse its features and prompt prefix.
-# false decodes every request and disables prefix caching and the multimodal processor cache.
-enable_media_cache: true
+video_backend: hub_checkpoint
 video_pruning_rate: 0.0
 vllm_dtype: bfloat16
 vllm_enforce_eager: false

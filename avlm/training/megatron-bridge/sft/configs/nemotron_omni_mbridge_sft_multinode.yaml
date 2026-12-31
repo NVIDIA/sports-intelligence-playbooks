@@ -74,8 +74,7 @@ dataset:
   max_video_frames: 128  # REPLACE_ME with the desired maximum frame count.
   video_sample_fps: 2  # REPLACE_ME with the desired sampling rate.
 
-  video_decode: decord  # decord (CPU) or nvdec (GPU); applies to training and validation.
-  num_workers: 4  # Use 0 with NVDEC so decoding runs on the training rank's GPU.
+  num_workers: 4  # REPLACE_ME with the desired number of workers; 0 loads data in the main process.
   pack_sequences_in_batch: true
   packing_ratio: 0.90  # REPLACE_ME with the desired packing fill ratio.
   # Packed: seq_length is the full pack limit and micro_batch_size must be 1.

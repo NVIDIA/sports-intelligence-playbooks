@@ -20,7 +20,7 @@ MB_SFT_RECIPE_CLI_OVERRIDE_KEYS=(
   TRAIN_SAMPLE_RATIO VAL_SAMPLE_RATIO
   GLOBAL_BATCH_SIZE MICRO_BATCH_SIZE MAX_STEPS
   GC_EVERY_STEPS CKPT_EVERY_STEPS VAL_EVERY_STEPS USE_SEQUENCE_PACKING SEQ_LENGTH
-  MAX_VIDEO_FRAMES VAL_MAX_VIDEO_FRAMES VIDEO_SAMPLE_FPS VAL_VIDEO_SAMPLE_FPS VIDEO_DECODE DATALOADER_NUM_WORKERS
+  MAX_VIDEO_FRAMES VAL_MAX_VIDEO_FRAMES VIDEO_SAMPLE_FPS VAL_VIDEO_SAMPLE_FPS DATALOADER_NUM_WORKERS
   FREEZE_LANGUAGE_MODEL FREEZE_VISION_MODEL FREEZE_VISION_PROJECTION FREEZE_SOUND_ENCODER FREEZE_SOUND_PROJECTION
   OPTIMIZER_LR OPTIMIZER_WEIGHT_DECAY OPTIMIZER_ADAM_BETA1 OPTIMIZER_ADAM_BETA2
   SCHEDULER_LR_DECAY_STYLE SCHEDULER_MIN_LR SCHEDULER_LR_WARMUP_ITERS SCHEDULER_LR_DECAY_ITERS
@@ -87,7 +87,6 @@ mb_sft_log_training_knobs() {
   echo "info:   PACKING_RATIO=${PACKING_RATIO:-1.0}$(_mb_sft_cli_override_tag PACKING_RATIO)" >&2
   echo "info:   MAX_VIDEO_FRAMES=${MAX_VIDEO_FRAMES}$(_mb_sft_cli_override_tag MAX_VIDEO_FRAMES)" >&2
   echo "info:   VAL_MAX_VIDEO_FRAMES=${VAL_MAX_VIDEO_FRAMES}$(_mb_sft_cli_override_tag VAL_MAX_VIDEO_FRAMES)" >&2
-  echo "info:   VIDEO_DECODE=${VIDEO_DECODE}$(_mb_sft_cli_override_tag VIDEO_DECODE)" >&2
   echo "info:   FREEZE_LANGUAGE_MODEL=${FREEZE_LANGUAGE_MODEL:-false}$(_mb_sft_cli_override_tag FREEZE_LANGUAGE_MODEL)" >&2
   echo "info:   EMPTY_UNUSED_MEMORY_LEVEL=${EMPTY_UNUSED_MEMORY_LEVEL:-0}$(_mb_sft_cli_override_tag EMPTY_UNUSED_MEMORY_LEVEL)" >&2
   echo "info:   OPTIMIZER_CPU_OFFLOAD=${OPTIMIZER_CPU_OFFLOAD:-0}$(_mb_sft_cli_override_tag OPTIMIZER_CPU_OFFLOAD)" >&2
@@ -228,7 +227,6 @@ mb_sft_load_recipe_env() {
     TRAIN_SAMPLE_RATIO=dataset.sample_ratio \
     MAX_VIDEO_FRAMES=dataset.max_video_frames \
     VIDEO_SAMPLE_FPS=dataset.video_sample_fps \
-    VIDEO_DECODE=dataset.video_decode \
     VAL_VIDEO_ROOT=validation_dataset.video_root \
     VAL_SAMPLE_RATIO=validation_dataset.sample_ratio \
     VAL_MAX_VIDEO_FRAMES=validation_dataset.max_video_frames \
@@ -324,7 +322,6 @@ mb_sft_load_recipe_env() {
     VAL_MAX_VIDEO_FRAMES="${VAL_MAX_VIDEO_FRAMES:-${MAX_VIDEO_FRAMES}}"
   fi
   VAL_VIDEO_SAMPLE_FPS="${VAL_VIDEO_SAMPLE_FPS:-${VIDEO_SAMPLE_FPS}}"
-  VIDEO_DECODE="${VIDEO_DECODE:-decord}"
   TRAIN_JSONL_FORMAT="${TRAIN_JSONL_FORMAT:-llava}"
   VAL_JSONL_FORMAT="${VAL_JSONL_FORMAT:-${TRAIN_JSONL_FORMAT}}"
   RECOMPUTE_GRANULARITY="${RECOMPUTE_GRANULARITY:-null}"
@@ -332,7 +329,6 @@ mb_sft_load_recipe_env() {
   mb_sft_resolve_pretrained_checkpoint
   export TRAIN_JSONL VAL_JSONL TRAIN_JSONL_FORMAT VAL_JSONL_FORMAT VIDEO_ROOT TRAIN_SAMPLE_RATIO MAX_VIDEO_FRAMES VIDEO_SAMPLE_FPS
   export VIDEO_METADATA_PATH PACKING_RATIO
-  export VIDEO_DECODE
   export VAL_VIDEO_ROOT VAL_SAMPLE_RATIO VAL_MAX_VIDEO_FRAMES VAL_VIDEO_SAMPLE_FPS
   export TP EP GLOBAL_BATCH_SIZE MICRO_BATCH_SIZE MAX_STEPS
   export HF_MODEL_ID RECIPE MODEL_NAME HF_MODEL_BASENAME
@@ -585,7 +581,6 @@ mb_sft_build_cli_overrides() {
   if [[ -n "${DATALOADER_NUM_WORKERS:-}" ]]; then
     MB_SFT_CLI_OVERRIDES+=("dataset.num_workers=${DATALOADER_NUM_WORKERS}")
   fi
-  MB_SFT_CLI_OVERRIDES+=("dataset.video_decode=${VIDEO_DECODE}")
   if [[ -n "${MAX_TRAIN_SAMPLES:-}" ]]; then
     MB_SFT_CLI_OVERRIDES+=("dataset.max_train_samples=${MAX_TRAIN_SAMPLES}")
   fi
@@ -724,12 +719,10 @@ mb_sft_run_with_memory_log() {
   return "${_train_exit}"
 }
 
-
 mb_sft_train() {
   : "${RECIPE:?run.recipe missing in recipe YAML}"
 
   mb_sync_bridge_env
-  mb_ensure_nvdec
   mb_ensure_ffmpeg_on_path
   mb_apply_bridge_sft_patches
   mb_verify_bridge_imports

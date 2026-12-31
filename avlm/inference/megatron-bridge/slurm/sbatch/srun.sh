@@ -59,7 +59,6 @@ srun --nodes="${SLURM_NNODES}" \
 
     source "${REPO_ROOT}/avlm/utils/_prep_bridge_env.sh"
     mb_prepare_bridge_env "${REPO_ROOT}/avlm/inference/megatron-bridge/slurm"
-    mb_prepare_inference_video
 
     export MB_BRIDGE_OVERLAY="${MB_BRIDGE_OVERLAY:-${CACHE_DIR}/megatron_bridge_workspace/megatron_bridge_overlay}"
     python "${REPO_ROOT}/avlm/training/megatron-bridge/training_data_processing/bridge_integration/apply_patches.py" \

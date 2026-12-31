@@ -15,13 +15,6 @@ accepts video questions. The runbook of record is `./avlm/deployment/vLLM/README
 start/stop, client, every server parameter). This skill adds the decisions, checks and triage
 around it.
 
-Determine the model from the request or supplied config/checkpoint; ask only if
-unclear. Do not default to Nano Omni. The detailed workflow below covers Nano
-Omni; for Super-VL, Qwen3.5-4B and Qwen3.5-9B, follow the
-[vLLM runbook](../../avlm/deployment/vLLM/README.md) with the matching
-[model config](../../avlm/deployment/vLLM/configs/), not the Nano Omni defaults.
-Show the selected model, config path and container image before starting.
-
 **Hard rule: no GPU use without approval in a later message.** Preparation (copying configs,
 read-only checks) can proceed. Before submitting or starting a job (`docker run --gpus`, `srun`,
 `sbatch`, `salloc`, `vllm_server.sh start`), show the plan (step 4) and end your turn. Start only after the user answers
@@ -86,8 +79,8 @@ Run every command from the repo root inside the vLLM 26.09 container.
 3. **Write the config.** Default: `configs/vllm_server_params.yaml` (tennis — Hub vs consolidated
    `model_path`, one line commented). Other checkpoints: `SERVE_CONFIG=configs/...yaml`.
 
-   FP8 or NVFP4: `SERVE_CONFIG=avlm/deployment/vLLM/configs/vllm_server_params_nano_omni_fp8.yaml` or
-   `vllm_server_params_nano_omni_nvfp4.yaml`, with `MODEL_PATH` set to the checkpoint (their `model_path` is the default export of
+   FP8 or NVFP4: `SERVE_CONFIG=avlm/deployment/vLLM/configs/vllm_server_params_fp8.yaml` or
+   `..._nvfp4.yaml`, with `MODEL_PATH` set to the checkpoint (their `model_path` is the default export of
    the quantize skill's tennis recipe). They already serve one copy on GPU 0 with `max_model_len` 32768. Keep the active
    block on A100 (Marlin kernels); on Blackwell comment it and uncomment the Blackwell block in a
    `_local.yaml` copy. The served name is `nemotron_3_nano_omni_fp8` or `nemotron_3_nano_omni_nvfp4`:

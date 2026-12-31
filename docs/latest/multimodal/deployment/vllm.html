@@ -9,7 +9,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta content="Sports Intelligence Playbooks" name="project-name" />
-<meta content="1.6.0" name="docs-version" />
+<meta content="1.5.0" name="docs-version" />
 
     <title>vLLM serving &#8212; Sports Intelligence Playbooks</title>
   
@@ -48,7 +48,7 @@
 
 
     <script rel="preload" src="../../_static/modal-table.js"></script>
-    <script src="../../_static/documentation_options.js?v=cfbabd6b"></script>
+    <script src="../../_static/documentation_options.js?v=f8f0f945"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.17.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = '../versions1.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.6.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.5.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,14 +69,14 @@
 
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="Reference Sports" href="../sports/index.html" />
+    <link rel="next" title="Performance Benchmarking" href="../perf_benchmarking.html" />
     <link rel="prev" title="Deployment" href="index.html" />
 
 
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="" />
-    <meta name="docbuild:last-update" content="Dec 30, 2026"/>
+    <meta name="docbuild:last-update" content="Nov 03, 2026"/>
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -328,7 +328,7 @@
 <nav class="bd-docs-nav bd-links"
      aria-label="Table of Contents">
   <p class="bd-links__title" role="heading" aria-level="1">Table of Contents</p>
-  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Build &amp; Deploy</span></p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Multimodal Language Models</span></p>
 <ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../data_curation.html">Data Curation</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../training/index.html">Training</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -339,24 +339,6 @@
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="../inference/index.html">Inference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../evaluation.html">Evaluation</a></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../runtime_optimization/index.html">Runtime Optimization</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../runtime_optimization/quantization.html">Quantization</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../runtime_optimization/nvdec.html">GPU Video Preprocessing</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Deployment</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2 current active"><a class="current reference internal" href="#">vLLM serving</a></li>
-</ul>
-</details></li>
-</ul>
-<p aria-level="2" class="caption" role="heading"><span class="caption-text">Examples &amp; Learnings</span></p>
-<ul class="nav bd-sidenav">
-<li class="toctree-l1 has-children"><a class="reference internal" href="../sports/index.html">Reference Sports</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../sports/tennis.html">Tennis</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../sports/basketball.html">Basketball</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1"><a class="reference internal" href="../published_checkpoints.html">Published Checkpoints</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../learnings.html">Learnings</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../learnings/dataset_size_and_boundary_sensitivity.html">Data Size Impact</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../learnings/effective_input_resolution.html">Frame Resolution Impact</a></li>
@@ -365,11 +347,21 @@
 <li class="toctree-l2"><a class="reference internal" href="../learnings/vision_encoder_and_fine_grained_perception.html">Vision Encoder Impact</a></li>
 </ul>
 </details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../sports/index.html">Reference Sports</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../sports/tennis.html">Tennis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../sports/basketball.html">Basketball</a></li>
 </ul>
-<p aria-level="2" class="caption" role="heading"><span class="caption-text">Performance &amp; Support</span></p>
-<ul class="nav bd-sidenav">
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="../published_checkpoints.html">Published Checkpoints</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../runtime_optimization/index.html">Runtime Optimization</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../runtime_optimization/quantization.html">Quantization</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Deployment</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">vLLM serving</a></li>
+</ul>
+</details></li>
 <li class="toctree-l1"><a class="reference internal" href="../perf_benchmarking.html">Performance</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../model_support_matrix.html">Model Support Matrix</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul class="nav bd-sidenav">
@@ -430,9 +422,7 @@
                   
   <section id="vllm-serving">
 <h1>vLLM serving<a class="headerlink" href="#vllm-serving" title="Link to this heading">#</a></h1>
-<p><a class="reference external" href="https://github.com/vllm-project/vllm">vLLM</a> keeps the selected checkpoint loaded on the GPU and serves <strong>OpenAI-compatible</strong> <code class="code docutils literal notranslate"><span class="pre">/v1/chat/completions</span></code> requests, including <strong>video</strong> inputs. The playbooks wrap server start/stop, YAML configuration, and example clients under <code class="code docutils literal notranslate"><span class="pre">avlm/deployment/vLLM/</span></code>.</p>
-<p>See the <a class="reference internal" href="../model_support_matrix.html"><span class="doc">Model Support Matrix</span></a> for models with
-vLLM support in the playbooks.</p>
+<p><a class="reference external" href="https://github.com/vllm-project/vllm">vLLM</a> keeps a Nemotron Omni checkpoint loaded on GPU and serves <strong>OpenAI-compatible</strong> <code class="code docutils literal notranslate"><span class="pre">/v1/chat/completions</span></code> requests, including <strong>video</strong> inputs. The playbooks wrap server start/stop, YAML configuration, and example clients under <code class="code docutils literal notranslate"><span class="pre">avlm/deployment/vLLM/</span></code>.</p>
 <p><strong>Full runbook (commands, parameters, HF differences):</strong> <a class="reference external" href="https://github.com/NVIDIA/sports-intelligence-playbooks/blob/main/avlm/deployment/vLLM/README.md">avlm/deployment/vLLM/README.md</a>.</p>
 <section id="prerequisites">
 <h2>Prerequisites<a class="headerlink" href="#prerequisites" title="Link to this heading">#</a></h2>
@@ -446,12 +436,9 @@ vLLM support in the playbooks.</p>
 <h2>Configuration<a class="headerlink" href="#configuration" title="Link to this heading">#</a></h2>
 <p>Edit <code class="code docutils literal notranslate"><span class="pre">avlm/deployment/vLLM/configs/vllm_server_params.yaml</span></code>. Two <code class="code docutils literal notranslate"><span class="pre">model_path</span></code> lines are
 provided (Hub vs consolidated SFT); keep one active and comment the other. For quant checkpoints,
-set <code class="code docutils literal notranslate"><span class="pre">SERVE_CONFIG</span></code> to <code class="code docutils literal notranslate"><span class="pre">configs/vllm_server_params_nano_omni_{bf16,fp8,nvfp4}.yaml</span></code>
+set <code class="code docutils literal notranslate"><span class="pre">SERVE_CONFIG</span></code> to <code class="code docutils literal notranslate"><span class="pre">configs/vllm_server_params_{bf16,fp8,nvfp4}.yaml</span></code>
 and enable the <strong>A100</strong> or <strong>Blackwell</strong> kernel block documented in that file.</p>
-<p>For Qwen or Super-VL, see the model-specific configs and commands in the
-<a class="reference external" href="https://github.com/NVIDIA/sports-intelligence-playbooks/blob/main/avlm/deployment/vLLM/README.md">deployment README</a>.</p>
-<p>Set <code class="code docutils literal notranslate"><span class="pre">model_path</span></code> to a <strong>consolidated</strong> checkpoint directory or a Hugging Face model name. For LoRA, merge the adapter into the base weights first, then point <code class="code docutils literal notranslate"><span class="pre">model_path</span></code> at the merged directory. Match <strong>video sampling</strong> settings (<code class="code docutils literal notranslate"><span class="pre">num_frames</span></code>, <code class="code docutils literal notranslate"><span class="pre">fps</span></code>) to how you trained and evaluated when comparing outputs to batch inference. Use <code class="code docutils literal notranslate"><span class="pre">video_decode</span></code> to select the decoder.</p>
-<p>See <a class="reference internal" href="../runtime_optimization/nvdec.html"><span class="doc">GPU Video Preprocessing</span></a> for GPU video preprocessing.</p>
+<p>Set <code class="code docutils literal notranslate"><span class="pre">model_path</span></code> to a <strong>consolidated</strong> checkpoint directory or a Hugging Face model name. For LoRA, merge the adapter into the base weights first, then point <code class="code docutils literal notranslate"><span class="pre">model_path</span></code> at the merged directory. Match <strong>video</strong> settings (<code class="code docutils literal notranslate"><span class="pre">num_frames</span></code>, <code class="code docutils literal notranslate"><span class="pre">fps</span></code>, <code class="code docutils literal notranslate"><span class="pre">video_backend</span></code>) to how you trained and evaluated when comparing outputs to batch inference.</p>
 </section>
 <section id="quick-start">
 <h2>Quick start<a class="headerlink" href="#quick-start" title="Link to this heading">#</a></h2>
@@ -482,7 +469,7 @@ bash<span class="w"> </span>avlm/deployment/vLLM/vllm_server.sh<span class="w"> 
 <a class="reference internal image-reference" href="../../_images/vllm_dp8_load_balance_queue.png"><img alt="Clients connect to the vLLM HTTP API; admission and a wait queue feed load balancing across eight GPU copies with up to four running sequences each." src="../../_images/vllm_dp8_load_balance_queue.png" style="width: 100%;" />
 </a>
 <figcaption>
-<p><span class="caption-number">Figure 1 </span><span class="caption-text">Eight data-parallel copies (<code class="code docutils literal notranslate"><span class="pre">data_parallel_size:</span> <span class="pre">8</span></code>, <code class="code docutils literal notranslate"><span class="pre">tensor_parallel_size:</span> <span class="pre">1</span></code>): admission (client HTTP <strong>200</strong> / <strong>503</strong>), wait queue, load-balanced dispatch to GPUs 0–7 (<code class="code docutils literal notranslate"><span class="pre">max_num_seqs:</span> <span class="pre">4</span></code> each).</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
+<p><span class="caption-number">Figure 11 </span><span class="caption-text">Eight data-parallel copies (<code class="code docutils literal notranslate"><span class="pre">data_parallel_size:</span> <span class="pre">8</span></code>, <code class="code docutils literal notranslate"><span class="pre">tensor_parallel_size:</span> <span class="pre">1</span></code>): admission (client HTTP <strong>200</strong> / <strong>503</strong>), wait queue, load-balanced dispatch to GPUs 0–7 (<code class="code docutils literal notranslate"><span class="pre">max_num_seqs:</span> <span class="pre">4</span></code> each).</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <p>See the README parameter table and client scripts for more details.</p>
@@ -520,11 +507,11 @@ bash<span class="w"> </span>avlm/deployment/vLLM/vllm_server.sh<span class="w"> 
       </div>
     </a>
     <a class="right-next"
-       href="../sports/index.html"
+       href="../perf_benchmarking.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Reference Sports</p>
+        <p class="prev-next-title">Performance Benchmarking</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -644,7 +631,7 @@ bash<span class="w"> </span>avlm/deployment/vLLM/vllm_server.sh<span class="w"> 
 </div>
       
         <div class="footer-item"><p class="last-updated">
-  Last updated on Dec 30, 2026.
+  Last updated on Nov 03, 2026.
   <br/>
 </p></div>
       

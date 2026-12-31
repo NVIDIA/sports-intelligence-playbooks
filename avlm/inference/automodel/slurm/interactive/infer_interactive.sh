@@ -46,7 +46,6 @@ export HF_PARALLEL_LOADING_WORKERS="${HF_PARALLEL_LOADING_WORKERS:-2}"
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
 export MKL_NUM_THREADS="${MKL_NUM_THREADS:-1}"
 export LOCAL_FILES_ONLY="${LOCAL_FILES_ONLY:-1}"
-export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
 
 # shellcheck source=../../../../utils/_source_params.sh
 source "${AVLM_UTILS_DIR}/_source_params.sh"
@@ -73,12 +72,6 @@ infer_args=(
 [[ -n "${ADAPTER_PATH_OVERRIDE:-}" && "${ADAPTER_PATH_OVERRIDE}" != "null" ]] && infer_args+=(--adapter-path "${ADAPTER_PATH_OVERRIDE}")
 [[ "${RESUME_OVERRIDE:-0}" == "1" || "${RESUME_OVERRIDE:-0}" == "true" || "${RESUME_OVERRIDE:-0}" == "True" || "${RESUME_OVERRIDE:-0}" == "TRUE" ]] && infer_args+=(--resume)
 
-# shellcheck source=../../../common/utils/_torchrun_inference.sh
-source "${_INFERENCE_DIR}/common/utils/_torchrun_inference.sh"
-export MODEL_REPLICAS_PER_NODE="${MODEL_REPLICAS_PER_NODE:-1}"
-export GPUS_PER_NODE SLURM_NNODES="${SLURM_NNODES:-1}" SLURM_PROCID="${SLURM_PROCID:-0}"
-export MASTER_ADDR="${MASTER_ADDR:-127.0.0.1}" MASTER_PORT="${MASTER_PORT:-29500}"
-
-avlm_torchrun_run_inference \
-  "${REPO_ROOT}/avlm/inference/common/run_inference.py" \
+torchrun --nproc_per_node="${NPROC_PER_NODE}" \
+  avlm/inference/common/run_inference.py \
   "${infer_args[@]}"

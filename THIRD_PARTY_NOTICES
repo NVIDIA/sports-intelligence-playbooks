@@ -53,7 +53,6 @@ When no system ffmpeg executable is available, scripts may expose the FFmpeg
 binary shipped inside imageio-ffmpeg on PATH.
 
   decord              (pip)           Apache-2.0
-  PyNvVideoCodec      2.2.1           MIT
   imageio-ffmpeg      (pip)           BSD-2-Clause
   librosa             (pip)           ISC
   audioread           (pip)           MIT
@@ -63,8 +62,6 @@ binary shipped inside imageio-ffmpeg on PATH.
 
 Sources:
   https://github.com/dmlc/decord
-  https://pypi.org/project/PyNvVideoCodec/
-  https://docs.nvidia.com/video-technologies/pynvvideocodec/
   https://github.com/imageio/imageio-ffmpeg
   https://github.com/librosa/librosa
   https://github.com/beetbox/audioread
@@ -73,9 +70,6 @@ Sources:
   https://github.com/bastibe/python-soundfile
 
 decord depends on FFmpeg/libav at runtime for video decoding.
-
-PyNvVideoCodec is an optional NVIDIA GPU-accelerated video decoding backend
-used when a workflow sets video_decode: nvdec. Decord remains the default.
 
 On Linux aarch64 (e.g. DGX Spark), launch scripts may install the PyPI package
 decord2 instead of decord; it exposes the same `decord` Python module and

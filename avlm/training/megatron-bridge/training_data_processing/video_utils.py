@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import importlib
 import io
 import os
 import shutil
@@ -13,10 +12,7 @@ import subprocess
 from typing import Any
 
 import numpy as np
-import torch
 from PIL import Image
-
-from avlm.utils.nvdec import nvdec_frames, nvdec_reader
 
 # Bridge ``load_audio`` uses librosa/audioread for these; ffmpeg is faster.
 _FFMPEG_SUFFIXES = frozenset({".mp4", ".m4v", ".mov", ".mkv", ".webm", ".avi", ".mpeg", ".mpg", ".m4a"})
@@ -91,46 +87,31 @@ def _load_audio_from_path(path: str, target_sr: int = 16000) -> np.ndarray | Non
     return load_audio(path, target_sr=target_sr)
 
 
-def sample_video_frames_uniform(video_path, *, max_video_frames, video_sample_fps, video_decode="decord"):
-    """Sample the same frame indices with Decord or the training rank's GPU decoder."""
-    if video_decode not in {"decord", "nvdec"}:
-        raise ValueError("video_decode must be decord or nvdec")
-    if video_decode == "nvdec":
-        if torch.utils.data.get_worker_info() is not None:
-            raise ValueError("video_decode=nvdec requires dataset.num_workers: 0")
-        reader = nvdec_reader(video_path, gpu_id=torch.cuda.current_device())
-        source_fps = float(reader.get_stream_metadata().average_fps) or 30.0
+def sample_video_frames_uniform(video_path, *, max_video_frames, video_sample_fps):
+    import decord
+
+    vr = decord.VideoReader(video_path, num_threads=1)
+    source_frame_count = len(vr)
+    if source_frame_count == 0:
+        raise ValueError(f"Video has no frames: {video_path}")
+
+    source_fps = float(vr.get_avg_fps()) or 30.0
+    duration = source_frame_count / max(source_fps, 1e-6)
+    sample_count = max(1, int(max(0.0, duration) * video_sample_fps))
+    if max_video_frames > 0:
+        sample_count = min(sample_count, max_video_frames)
+    sample_count = min(sample_count, source_frame_count)
+
+    if sample_count >= source_frame_count:
+        indices = list(range(source_frame_count))
+    elif sample_count == 1:
+        indices = [0]
     else:
-        # Load only the selected decoder's FFmpeg bindings.
-        decord = importlib.import_module("decord")
-        reader = decord.VideoReader(video_path, num_threads=1)
-        source_fps = float(reader.get_avg_fps()) or 30.0
-    try:
-        source_frame_count = len(reader)
-        if source_frame_count == 0:
-            raise ValueError(f"Video has no frames: {video_path}")
+        raw = np.linspace(0, source_frame_count - 1, sample_count)
+        indices = [int(i) for i in np.unique(np.round(raw).astype(int))]
 
-        duration = source_frame_count / max(source_fps, 1e-6)
-        sample_count = max(1, int(max(0.0, duration) * video_sample_fps))
-        if max_video_frames > 0:
-            sample_count = min(sample_count, max_video_frames)
-        sample_count = min(sample_count, source_frame_count)
-
-        if sample_count >= source_frame_count:
-            indices = list(range(source_frame_count))
-        elif sample_count == 1:
-            indices = [0]
-        else:
-            raw = np.linspace(0, source_frame_count - 1, sample_count)
-            indices = [int(i) for i in np.unique(np.round(raw).astype(int))]
-
-        if video_decode == "nvdec":
-            frames = list(nvdec_frames(reader, indices).unbind())
-        else:
-            arrays = reader.get_batch(indices).asnumpy()
-            frames = [Image.fromarray(array).convert("RGB") for array in arrays]
-    finally:
-        del reader
+    arrays = vr.get_batch(indices).asnumpy()
+    frames = [Image.fromarray(array).convert("RGB") for array in arrays]
     return frames, source_fps, indices
 
 
@@ -139,7 +120,6 @@ def decode_video_path_in_example(
     *,
     max_video_frames: int,
     video_sample_fps: float,
-    video_decode: str = "decord",
 ) -> dict[str, Any]:
     for message in example.get("conversation", []):
         content = message.get("content")
@@ -155,7 +135,6 @@ def decode_video_path_in_example(
                 video_path,
                 max_video_frames=max_video_frames,
                 video_sample_fps=video_sample_fps,
-                video_decode=video_decode,
             )
             example["_avlm_video_frames"] = frames
             example["_avlm_video_source_fps"] = source_fps
@@ -168,7 +147,6 @@ def prepare_collate_example(
     *,
     max_video_frames: int,
     video_sample_fps: float,
-    video_decode: str = "decord",
 ) -> dict[str, Any]:
     ex = dict(example)
     audio_path = ex.pop("audio_video_path", None)
@@ -176,7 +154,6 @@ def prepare_collate_example(
         ex,
         max_video_frames=max_video_frames,
         video_sample_fps=video_sample_fps,
-        video_decode=video_decode,
     )
     if audio_path and ex.get("audio") is None and ex.get("audio_path") is None:
         target_sr = 16000

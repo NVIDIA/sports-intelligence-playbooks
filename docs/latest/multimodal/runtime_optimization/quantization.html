@@ -9,7 +9,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta content="Sports Intelligence Playbooks" name="project-name" />
-<meta content="1.6.0" name="docs-version" />
+<meta content="1.5.0" name="docs-version" />
 
     <title>Quantization &#8212; Sports Intelligence Playbooks</title>
   
@@ -48,7 +48,7 @@
 
 
     <script rel="preload" src="../../_static/modal-table.js"></script>
-    <script src="../../_static/documentation_options.js?v=cfbabd6b"></script>
+    <script src="../../_static/documentation_options.js?v=f8f0f945"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.17.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = '../versions1.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.6.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.5.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,14 +69,14 @@
 
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="GPU Video Preprocessing" href="nvdec.html" />
+    <link rel="next" title="Deployment" href="../deployment/index.html" />
     <link rel="prev" title="Runtime Optimization" href="index.html" />
 
 
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="" />
-    <meta name="docbuild:last-update" content="Dec 30, 2026"/>
+    <meta name="docbuild:last-update" content="Nov 03, 2026"/>
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -328,7 +328,7 @@
 <nav class="bd-docs-nav bd-links"
      aria-label="Table of Contents">
   <p class="bd-links__title" role="heading" aria-level="1">Table of Contents</p>
-  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Build &amp; Deploy</span></p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Multimodal Language Models</span></p>
 <ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../data_curation.html">Data Curation</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../training/index.html">Training</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -339,24 +339,6 @@
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="../inference/index.html">Inference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../evaluation.html">Evaluation</a></li>
-<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Runtime Optimization</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2 current active"><a class="current reference internal" href="#">Quantization</a></li>
-<li class="toctree-l2"><a class="reference internal" href="nvdec.html">GPU Video Preprocessing</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../deployment/index.html">Deployment</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../deployment/vllm.html">vLLM serving</a></li>
-</ul>
-</details></li>
-</ul>
-<p aria-level="2" class="caption" role="heading"><span class="caption-text">Examples &amp; Learnings</span></p>
-<ul class="nav bd-sidenav">
-<li class="toctree-l1 has-children"><a class="reference internal" href="../sports/index.html">Reference Sports</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../sports/tennis.html">Tennis</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../sports/basketball.html">Basketball</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1"><a class="reference internal" href="../published_checkpoints.html">Published Checkpoints</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../learnings.html">Learnings</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../learnings/dataset_size_and_boundary_sensitivity.html">Data Size Impact</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../learnings/effective_input_resolution.html">Frame Resolution Impact</a></li>
@@ -365,11 +347,21 @@
 <li class="toctree-l2"><a class="reference internal" href="../learnings/vision_encoder_and_fine_grained_perception.html">Vision Encoder Impact</a></li>
 </ul>
 </details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../sports/index.html">Reference Sports</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../sports/tennis.html">Tennis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../sports/basketball.html">Basketball</a></li>
 </ul>
-<p aria-level="2" class="caption" role="heading"><span class="caption-text">Performance &amp; Support</span></p>
-<ul class="nav bd-sidenav">
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="../published_checkpoints.html">Published Checkpoints</a></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Runtime Optimization</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Quantization</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../deployment/index.html">Deployment</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../deployment/vllm.html">vLLM serving</a></li>
+</ul>
+</details></li>
 <li class="toctree-l1"><a class="reference internal" href="../perf_benchmarking.html">Performance</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../model_support_matrix.html">Model Support Matrix</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul class="nav bd-sidenav">
@@ -431,8 +423,6 @@
   <section id="quantization">
 <h1>Quantization<a class="headerlink" href="#quantization" title="Link to this heading">#</a></h1>
 <p>Quantization stores model values in fewer bits at lower precision. The weights are the usual target, and activations can be quantized as well. Fewer bits use less memory and can make each inference step faster. Quantization can be applied while a model is training, after a checkpoint is finished, or as a request is served. This page covers the post-training recipes in the playbooks. The recipes write a lower-precision checkpoint, so the model can fit on a smaller GPU, and memory no longer spent on weights can hold a larger batch for inference. A larger batch raises throughput when a server handles many requests at once.</p>
-<p>See the <a class="reference internal" href="../model_support_matrix.html"><span class="doc">Model Support Matrix</span></a> for models with
-quantization support in the playbooks.</p>
 <section id="post-training-quantization">
 <h2>Post-training quantization<a class="headerlink" href="#post-training-quantization" title="Link to this heading">#</a></h2>
 <p>Post-training quantization (PTQ) runs after training. A calibration pass runs the model forward on a small set of samples, measures the range of those values, and stores the resulting scales in the exported checkpoint. The weights are not updated.</p>
@@ -462,14 +452,6 @@ bash<span class="w"> </span>avlm/quantization/ptq/nemotron_3_nano_omni/modelopt/
 <p>Serve the exported directory with vLLM. Server examples are under <code class="code docutils literal notranslate"><span class="pre">avlm/deployment/vLLM/</span></code>. See <a class="reference internal" href="../deployment/vllm.html"><span class="doc">vLLM serving</span></a>.</p>
 </section>
 </section>
-<section id="measured-inference-performance">
-<h2>Measured inference performance<a class="headerlink" href="#measured-inference-performance" title="Link to this heading">#</a></h2>
-<p>Smaller weights can free up GPU memory for the KV cache. The
-<a class="reference internal" href="../perf_benchmarking.html#inference-backend-results"><span class="std std-ref">inference benchmarks</span></a> show how throughput
-and response time change with precision, both with prepared inputs and with
-video and audio preprocessing included. They cover BF16, FP8,
-and NVFP4 on RTX PRO 6000 and DGX Spark, and NVFP4 on GeForce RTX 5090.</p>
-</section>
 </section>
 
 
@@ -492,11 +474,11 @@ and NVFP4 on RTX PRO 6000 and DGX Spark, and NVFP4 on GeForce RTX 5090.</p>
       </div>
     </a>
     <a class="right-next"
-       href="nvdec.html"
+       href="../deployment/index.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">GPU Video Preprocessing</p>
+        <p class="prev-next-title">Deployment</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -526,7 +508,6 @@ and NVFP4 on RTX PRO 6000 and DGX Spark, and NVFP4 on GeForce RTX 5090.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#run">Run</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#measured-inference-performance">Measured inference performance</a></li>
 </ul>
   </nav></div>
 
@@ -616,7 +597,7 @@ and NVFP4 on RTX PRO 6000 and DGX Spark, and NVFP4 on GeForce RTX 5090.</p>
 </div>
       
         <div class="footer-item"><p class="last-updated">
-  Last updated on Dec 30, 2026.
+  Last updated on Nov 03, 2026.
   <br/>
 </p></div>
       

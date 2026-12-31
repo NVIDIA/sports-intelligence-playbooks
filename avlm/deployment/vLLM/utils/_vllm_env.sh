@@ -83,7 +83,7 @@ _vllm_install_missing_extras() {
   }
   if [[ -n "${VLLM_EXTRA_PIP_SPEC:-}" ]]; then
     spec="${VLLM_EXTRA_PIP_SPEC}"
-    if [[ "${VLLM_VIDEO_DECODE:-auto}" != "nvdec" ]] && _vllm_spec_imports_ok "${py}" "${spec}"; then
+    if _vllm_spec_imports_ok "${py}" "${spec}"; then
       echo "[vllm-env] extra packages already importable from ${py}" >&2
       return 0
     fi
@@ -129,36 +129,7 @@ _vllm_ensure_extra_venv() {
     "${base_py}" -m venv --system-site-packages "${venv_dir}"
   fi
   py="${venv_dir}/bin/python"
-  local nvdec_spec="" nvdec_ok=1
-  if [[ "${VLLM_VIDEO_DECODE:-auto}" == "nvdec" ]]; then
-    # Honor vLLM's codec requirement; otherwise use the shared optional dependency.
-    nvdec_spec="$("${py}" - "${REPO_ROOT}/avlm/utils/requirements-nvdec.txt" <<'PY'
-import importlib.metadata
-import sys
-from pathlib import Path
-from packaging.requirements import Requirement
-
-requirements = [Requirement(value) for value in importlib.metadata.requires("vllm") or []]
-codec = next((req for req in requirements if req.name.lower() == "pynvvideocodec"
-              and (req.marker is None or req.marker.evaluate())), None)
-print(codec or next(line for line in Path(sys.argv[1]).read_text().splitlines()
-                    if line.strip() and not line.startswith("#")))
-PY
-    )" || return 1
-    stamp_body+=$'\n'"nvdec:${nvdec_spec}"
-    "${py}" - "${nvdec_spec}" <<'PY' || nvdec_ok=0
-import importlib.metadata
-import sys
-from packaging.requirements import Requirement
-
-req = Requirement(sys.argv[1])
-try:
-    raise SystemExit(0 if importlib.metadata.version(req.name) in req.specifier else 1)
-except importlib.metadata.PackageNotFoundError:
-    raise SystemExit(1)
-PY
-  fi
-  if [[ -f "${stamp}" && "$(cat "${stamp}")" == "${stamp_body}" && "${nvdec_ok}" == "1" ]]; then
+  if [[ -f "${stamp}" && "$(cat "${stamp}")" == "${stamp_body}" ]]; then
     echo "[vllm-env] slim venv ok (cached): ${venv_dir}" >&2
   else
     if [[ -n "${req}" ]]; then
@@ -170,9 +141,6 @@ PY
     "${py}" -m pip install ${spec} || return 1
     if [[ -n "${req}" ]]; then
       "${py}" -m pip install -r "${req}" || return 1
-    fi
-    if [[ -n "${nvdec_spec}" ]]; then
-      "${py}" -m pip install "${nvdec_spec}" || return 1
     fi
     printf '%s\n' "${stamp_body}" > "${stamp}"
   fi

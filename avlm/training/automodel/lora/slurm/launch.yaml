@@ -6,13 +6,9 @@
 
 CONFIG_YAML_REL: avlm/training/automodel/lora/configs/nemotron_omni_automodel_lora_singlenode.yaml
 MODEL_NAME: nemotron_omni_lora
-
 num_nodes: 1
 GPUS_PER_NODE: 8
 SLURM_TIME_LIMIT: '4:00:00'
-# Minutes of Slurm time to keep in reserve: save a checkpoint and exit the training loop
-# when less than this remains (see avlm/utils/slurm_job_time.py). Set to 0 to disable.
-EXIT_MINS_BEFORE_LIMIT: 10
 
 CACHE_DIR: /lustre/path/to/cache  # REPLACE_ME with a writable cache directory.
 CONTAINER_IMAGE: /lustre/path/to/nemo-automodel_26_06.sqsh  # REPLACE_ME with the container image path.
