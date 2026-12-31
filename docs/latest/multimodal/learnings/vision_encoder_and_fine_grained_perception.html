@@ -9,7 +9,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta content="Sports Intelligence Playbooks" name="project-name" />
-<meta content="1.5.0" name="docs-version" />
+<meta content="1.6.0" name="docs-version" />
 
     <title>Adapt the Vision Encoder for Fine-Grained Perception &#8212; Sports Intelligence Playbooks</title>
   
@@ -48,7 +48,7 @@
 
 
     <script rel="preload" src="../../_static/modal-table.js"></script>
-    <script src="../../_static/documentation_options.js?v=f8f0f945"></script>
+    <script src="../../_static/documentation_options.js?v=cfbabd6b"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.17.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = '../versions1.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.5.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.6.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,14 +69,14 @@
 
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="Reference Sports" href="../sports/index.html" />
+    <link rel="next" title="Performance Benchmarking" href="../perf_benchmarking.html" />
     <link rel="prev" title="Prefer Event-Based Video Chunking" href="video_chunking.html" />
 
 
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="" />
-    <meta name="docbuild:last-update" content="Nov 03, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 30, 2026"/>
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -328,8 +328,8 @@
 <nav class="bd-docs-nav bd-links"
      aria-label="Table of Contents">
   <p class="bd-links__title" role="heading" aria-level="1">Table of Contents</p>
-  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Multimodal Language Models</span></p>
-<ul class="current nav bd-sidenav">
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Build &amp; Deploy</span></p>
+<ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../data_curation.html">Data Curation</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../training/index.html">Training</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../training/setup.html">Setup</a></li>
@@ -339,6 +339,24 @@
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="../inference/index.html">Inference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../evaluation.html">Evaluation</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../runtime_optimization/index.html">Runtime Optimization</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../runtime_optimization/quantization.html">Quantization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../runtime_optimization/nvdec.html">GPU Video Preprocessing</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../deployment/index.html">Deployment</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../deployment/vllm.html">vLLM serving</a></li>
+</ul>
+</details></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Examples &amp; Learnings</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../sports/index.html">Reference Sports</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../sports/tennis.html">Tennis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../sports/basketball.html">Basketball</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="../published_checkpoints.html">Published Checkpoints</a></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="../learnings.html">Learnings</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="dataset_size_and_boundary_sensitivity.html">Data Size Impact</a></li>
 <li class="toctree-l2"><a class="reference internal" href="effective_input_resolution.html">Frame Resolution Impact</a></li>
@@ -347,21 +365,11 @@
 <li class="toctree-l2 current active"><a class="current reference internal" href="#">Vision Encoder Impact</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../sports/index.html">Reference Sports</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../sports/tennis.html">Tennis</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../sports/basketball.html">Basketball</a></li>
 </ul>
-</details></li>
-<li class="toctree-l1"><a class="reference internal" href="../published_checkpoints.html">Published Checkpoints</a></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../runtime_optimization/index.html">Runtime Optimization</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../runtime_optimization/quantization.html">Quantization</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../deployment/index.html">Deployment</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../deployment/vllm.html">vLLM serving</a></li>
-</ul>
-</details></li>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Performance &amp; Support</span></p>
+<ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../perf_benchmarking.html">Performance</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../model_support_matrix.html">Model Support Matrix</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul class="nav bd-sidenav">
@@ -446,7 +454,7 @@
 <a class="reference internal image-reference" href="../../_images/vision_encoder_categorical_eval.png"><img alt="Held-out evaluation scores for four training variants on three fine-grained questions." src="../../_images/vision_encoder_categorical_eval.png" style="width: 100%;" />
 </a>
 <figcaption>
-<p><span class="caption-number">Figure 10 </span><span class="caption-text">Held-out evaluation on unseen games. Unfreezing the vision encoder and retaining full temporal detail each improve accuracy on fine-grained questions, with the combination yielding the highest overall performance.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
+<p><span class="caption-number">Figure 11 </span><span class="caption-text">Held-out evaluation on unseen games. Unfreezing the vision encoder and retaining full temporal detail each improve accuracy on fine-grained questions, with the combination yielding the highest overall performance.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
@@ -472,11 +480,11 @@
       </div>
     </a>
     <a class="right-next"
-       href="../sports/index.html"
+       href="../perf_benchmarking.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Reference Sports</p>
+        <p class="prev-next-title">Performance Benchmarking</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -592,7 +600,7 @@
 </div>
       
         <div class="footer-item"><p class="last-updated">
-  Last updated on Nov 03, 2026.
+  Last updated on Dec 30, 2026.
   <br/>
 </p></div>
       

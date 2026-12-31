@@ -9,7 +9,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta content="Sports Intelligence Playbooks" name="project-name" />
-<meta content="1.5.0" name="docs-version" />
+<meta content="1.6.0" name="docs-version" />
 
     <title>Performance Benchmarking &#8212; Sports Intelligence Playbooks</title>
   
@@ -48,7 +48,7 @@
 
 
     <script rel="preload" src="../_static/modal-table.js"></script>
-    <script src="../_static/documentation_options.js?v=f8f0f945"></script>
+    <script src="../_static/documentation_options.js?v=cfbabd6b"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.17.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = '../versions1.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.5.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.6.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,14 +69,14 @@
 
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Licenses" href="../licenses.html" />
-    <link rel="prev" title="vLLM serving" href="deployment/vllm.html" />
+    <link rel="next" title="Model Support Matrix" href="model_support_matrix.html" />
+    <link rel="prev" title="Adapt the Vision Encoder for Fine-Grained Perception" href="learnings/vision_encoder_and_fine_grained_perception.html" />
 
 
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="" />
-    <meta name="docbuild:last-update" content="Nov 03, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 30, 2026"/>
   
     
     <script src="../_static/searchtools.js"></script>
@@ -328,8 +328,8 @@
 <nav class="bd-docs-nav bd-links"
      aria-label="Table of Contents">
   <p class="bd-links__title" role="heading" aria-level="1">Table of Contents</p>
-  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Multimodal Language Models</span></p>
-<ul class="current nav bd-sidenav">
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Build &amp; Deploy</span></p>
+<ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="data_curation.html">Data Curation</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="training/index.html">Training</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="training/setup.html">Setup</a></li>
@@ -339,6 +339,24 @@
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="inference/index.html">Inference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="evaluation.html">Evaluation</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="runtime_optimization/index.html">Runtime Optimization</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="runtime_optimization/quantization.html">Quantization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="runtime_optimization/nvdec.html">GPU Video Preprocessing</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="deployment/index.html">Deployment</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="deployment/vllm.html">vLLM serving</a></li>
+</ul>
+</details></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Examples &amp; Learnings</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="sports/index.html">Reference Sports</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="sports/tennis.html">Tennis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sports/basketball.html">Basketball</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="published_checkpoints.html">Published Checkpoints</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="learnings.html">Learnings</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="learnings/dataset_size_and_boundary_sensitivity.html">Data Size Impact</a></li>
 <li class="toctree-l2"><a class="reference internal" href="learnings/effective_input_resolution.html">Frame Resolution Impact</a></li>
@@ -347,21 +365,11 @@
 <li class="toctree-l2"><a class="reference internal" href="learnings/vision_encoder_and_fine_grained_perception.html">Vision Encoder Impact</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="sports/index.html">Reference Sports</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="sports/tennis.html">Tennis</a></li>
-<li class="toctree-l2"><a class="reference internal" href="sports/basketball.html">Basketball</a></li>
 </ul>
-</details></li>
-<li class="toctree-l1"><a class="reference internal" href="published_checkpoints.html">Published Checkpoints</a></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="runtime_optimization/index.html">Runtime Optimization</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="runtime_optimization/quantization.html">Quantization</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="deployment/index.html">Deployment</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="deployment/vllm.html">vLLM serving</a></li>
-</ul>
-</details></li>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Performance &amp; Support</span></p>
+<ul class="current nav bd-sidenav">
 <li class="toctree-l1 current active"><a class="current reference internal" href="#">Performance</a></li>
+<li class="toctree-l1"><a class="reference internal" href="model_support_matrix.html">Model Support Matrix</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul class="nav bd-sidenav">
@@ -442,30 +450,27 @@ the metric tabs and filters to compare throughput, relative cost, and step time.
 </section>
 <section id="fine-tuning-performance">
 <h2>Fine-Tuning Performance<a class="headerlink" href="#fine-tuning-performance" title="Link to this heading">#</a></h2>
-<p>Fine-tuning performance is reported using the following metrics:</p>
+<p>The chart compares fine-tuning runs on a single eight-GPU node. The number
+of nodes you need depends on your workload.</p>
 <ul class="simple">
-<li><p><strong>Time per global step (s):</strong> Optimizer step mean duration to process one global batch size.</p></li>
 <li><p><strong>Tokens/s/GPU:</strong> Token throughput divided by the number of GPUs.</p></li>
+<li><p><strong>Cost per million tokens (relative):</strong> Hours per million tokens at the
+measured node throughput, multiplied by the node’s hourly price index.
+A100 is used as our reference baseline at $1/hour; H100 and B200 are 1.7x
+and 3.5x the A100 price, respectively.</p></li>
+<li><p><strong>Step time (s):</strong> Mean time for one optimizer step with a global batch size of 128.</p></li>
 </ul>
 <section id="best-observed-configurations">
 <h3>Best observed configurations<a class="headerlink" href="#best-observed-configurations" title="Link to this heading">#</a></h3>
-<p>All fine-tuning configurations were optimized for a single eight-GPU node.
-This does not mean we recommend only a single node for training.</p>
-<p>The chart compares the metrics corresponding to the best possible
-configuration for different GPUs, while the table tab shows the details for
-those configuration. The download tab includes performance metric details for
-all tested configurations.</p>
-<p><strong>Step Time</strong> is the mean duration for an optimizer step processing one
-global batch size of 128.</p>
+<p>The chart shows the best result for each GPU and training method under the
+current filters. Select Table to see the configurations. Use Download to
+export the recommended configurations or all filtered runs as CSV.</p>
 <iframe src="perf_dash/avlm_dashboard.html"
-        style="width:100%; height:840px; border:none; border-radius:6px;"
+        title="Interactive fine-tuning performance results"
+        style="display:block; width:100%; height:840px; border:none; border-radius:6px; margin-bottom:1.5rem;"
         loading="lazy">
-</iframe><p>Relative cost per 1M tokens combines measured full-node throughput with an
-hourly eight-GPU price index. A100 is used as our reference baseline at
-$1/hour; H100 and B200 are 1.7x and 3.5x the A100 price, respectively.</p>
-<p><strong>NOTE:</strong> Results are intended for <em>relative</em> comparison only. Configurations
-are absent when a better-performing recipe was available or when the model
-did not fit into GPU under that configuration.</p>
+</iframe><p>Use these results for relative comparisons. The chart omits configurations
+that exceeded GPU memory or performed worse on the selected metric.</p>
 </section>
 <section id="example-training-time">
 <h3>Example training time<a class="headerlink" href="#example-training-time" title="Link to this heading">#</a></h3>
@@ -535,55 +540,50 @@ proportionally.</p>
 </section>
 </section>
 <section id="inference-performance">
-<h2>Inference Performance<a class="headerlink" href="#inference-performance" title="Link to this heading">#</a></h2>
-<p>After fine-tuning, we run inference with the resulting model.
-Inference performance is summarized using the following metrics:</p>
+<span id="inference-backend-results"></span><span id="inference-backend"></span><h2>Inference Performance<a class="headerlink" href="#inference-performance" title="Link to this heading">#</a></h2>
+<p>Interactive inference results show throughput, latency, and memory across
+concurrent requests. vLLM concurrency benchmarks show how those metrics
+change under load. Full pipeline adds decode and preprocessing; Model serving
+measures only the video and audio encoders and answer generation using prepared
+inputs. Filters cover preprocessing (Decord vs NVDEC), precision (BF16, FP8,
+NVFP4), and hardware. See the
+<a class="reference internal" href="runtime_optimization/quantization.html"><span class="doc">quantization recipes</span></a> for details on
+FP8 and NVFP4.</p>
+<p>Megatron-Bridge inference measures throughput and mean response time for video
+questions.</p>
 <ul class="simple">
-<li><p><strong>Requests/s:</strong> Number of completed real-video requests divided by the
-measured wall-clock time.</p></li>
-<li><p><strong>Mean E2E duration (s/request):</strong> Average time per request from the start of
-media preprocessing through the completion of generation. Model loading and
-warm-up are excluded.</p></li>
+<li><p><strong>Requests/s:</strong> Completed requests divided by measured wall-clock time for either backend.</p></li>
+<li><p><strong>Output tokens/s:</strong> Generated output tokens divided by measured wall-clock time in vLLM.</p></li>
+<li><p><strong>p95 response time (s):</strong> The 95th percentile of vLLM request duration, including time in the queue.</p></li>
+<li><p><strong>Mean response time (s):</strong> Average time per Megatron-Bridge request from
+media preprocessing through generation, excluding model loading and warmup.</p></li>
+<li><p><strong>Peak memory (GiB):</strong> Highest sampled dedicated GPU memory on RTX PRO 6000 or
+GeForce RTX 5090, or shared CPU/GPU memory on DGX Spark, during a vLLM run.</p></li>
+<li><p><strong>Peak KV cache utilization (%):</strong> Highest sampled percentage of vLLM’s
+allocated KV cache blocks in use.</p></li>
 </ul>
-<p>The benchmark uses a fixed set of 64 requests and the reported results are
-averaged. Each request consists of one video clip (with audio), a text
-question/prompt, and the generated response, with average input text prompt
-length of 884 tokens (~9k tokens for all of the visual, audio, and text inputs)
-and output length of 24 tokens.</p>
-<p>All reported inference results use a single GPU with TP=1, EP=1, and ETP=1.
-These topology values are fixed for the table below.</p>
-<div class="pst-scrollable-table-container"><table class="table-expandable table" id="inference-performance-results">
-<colgroup>
-<col style="width: 18.8%" />
-<col style="width: 10.4%" />
-<col style="width: 22.9%" />
-<col style="width: 18.8%" />
-<col style="width: 29.2%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>System</p></th>
-<th class="head"><p># GPUs</p></th>
-<th class="head"><p>Recommended Stack</p></th>
-<th class="head"><p>Requests/s</p></th>
-<th class="head"><p>Mean E2E duration (s/request)</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>DGX Spark</p></td>
-<td><p>1</p></td>
-<td><p>Megatron-Bridge</p></td>
-<td><p>0.275</p></td>
-<td><p>3.63</p></td>
-</tr>
-<tr class="row-odd"><td><p>RTX PRO 6000</p></td>
-<td><p>1</p></td>
-<td><p>Megatron-Bridge</p></td>
-<td><p>0.323</p></td>
-<td><p>3.09</p></td>
-</tr>
-</tbody>
-</table>
-</div>
+<iframe src="perf_dash/inference_dashboard.html?v=2"
+        title="Interactive inference performance results"
+        style="display:block; width:100%; height:840px; border:none; border-radius:6px; margin-bottom:1.5rem;"
+        loading="lazy">
+</iframe><p class="rubric" id="inference-notes">Notes</p>
+<ul class="simple">
+<li><p>In the Memory view with Full pipeline and Decord selected, peak KV cache
+utilization often flattens as concurrency rises across BF16, FP8, and NVFP4
+on RTX PRO 6000. Many requests are still decoding video and do not use KV
+cache yet; generation is fast on this GPU, so fewer requests overlap while
+holding cache. With the same filters on DGX Spark, generation is slower, so
+KV cache utilization tends to keep rising with concurrency.</p></li>
+<li><p>In the Throughput view with Full pipeline and Compare CPU / GPU selected,
+NVDEC reports lower requests/s than Decord on DGX Spark across BF16, FP8, and
+NVFP4 in these runs, including at 16 concurrent requests. Spark uses one
+shared memory pool for CPU and GPU, so GPU decode, resize, and frame copies
+may contend with generation on another request. On RTX PRO 6000, the pattern
+differs: NVDEC is faster than Decord with FP8 and NVFP4.</p></li>
+<li><p>On GeForce RTX 5090, the CPU/GPU comparison shows only one request at a
+time because NVDEC ran out of GPU memory during video preprocessing with
+four concurrent requests.</p></li>
+</ul>
 </section>
 </section>
 
@@ -598,20 +598,20 @@ These topology values are fixed for the table below.</p>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="deployment/vllm.html"
+       href="learnings/vision_encoder_and_fine_grained_perception.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">vLLM serving</p>
+        <p class="prev-next-title">Adapt the Vision Encoder for Fine-Grained Perception</p>
       </div>
     </a>
     <a class="right-next"
-       href="../licenses.html"
+       href="model_support_matrix.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Licenses</p>
+        <p class="prev-next-title">Model Support Matrix</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -732,7 +732,7 @@ These topology values are fixed for the table below.</p>
 </div>
       
         <div class="footer-item"><p class="last-updated">
-  Last updated on Nov 03, 2026.
+  Last updated on Dec 30, 2026.
   <br/>
 </p></div>
       

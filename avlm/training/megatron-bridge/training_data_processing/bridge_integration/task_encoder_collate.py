@@ -166,7 +166,7 @@ def _conversation_json(conversation: list) -> str:
 
 
 def prepared_to_chatml_sample(prepared: dict[str, Any], *, key: str = "0") -> ChatMLSample:
-    frames: list[Image.Image] | None = prepared.get("_avlm_video_frames")
+    frames: list[Image.Image | torch.Tensor] | None = prepared.get("_avlm_video_frames")
     audio: torch.Tensor | None = None
     if prepared.get("audio") is not None:
         array, _sr = prepared["audio"]
@@ -302,6 +302,7 @@ def conversation_jsonl_collate_fn(
     pack_sequences: bool = False,
     max_video_frames: int = 128,
     video_sample_fps: float = 2.0,
+    video_decode: str = "decord",
     processed_prompt_split: str = "train",
 ) -> dict[str, torch.Tensor]:
     if not examples:
@@ -318,6 +319,7 @@ def conversation_jsonl_collate_fn(
             example,
             max_video_frames=max_video_frames,
             video_sample_fps=video_sample_fps,
+            video_decode=video_decode,
         )
         for example in examples
     ]

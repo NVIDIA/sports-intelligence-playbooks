@@ -51,6 +51,15 @@ _snapshot_submission_yamls() {
   _snapshot_submission_yaml INFERENCE_CONFIG "${snapshot_dir}/inference.yaml"
 }
 
+# Best-effort; always returns 0 so set -e callers still enter the poll/cancel loop.
+_race_write_jobs_tsv() {
+  [[ -n "${LOGS_DIR:-}" ]] || return 0
+  if ! cat >"${LOGS_DIR}/race_jobs.tsv" 2>/dev/null; then
+    echo "  warning: could not write race_jobs.tsv (quota?); race continues" >&2
+  fi
+  return 0
+}
+
 _race_remove_job_logs() {
   local job_id="$1"
   local logs_dir="${2:-${LOGS_DIR:-}}"
@@ -73,6 +82,13 @@ _race_cancel_losers() {
 
   for ((i = 0; i < ${#job_ids[@]}; i++)); do
     if [[ "${job_ids[i]}" != "${winning_job_id}" ]]; then
+      scancel "${job_ids[i]}" 2>/dev/null || true
+    fi
+  done
+  sleep 2
+  for ((i = 0; i < ${#job_ids[@]}; i++)); do
+    if [[ "${job_ids[i]}" != "${winning_job_id}" ]] &&
+      squeue -j "${job_ids[i]}" -h >/dev/null 2>&1; then
       scancel "${job_ids[i]}" 2>/dev/null || true
     fi
   done
@@ -113,9 +129,10 @@ run_slurm_account_race() {
       return 1
     fi
     printf "  %-24s  job %s\n" "${accounts[0]}" "${job_id}"
-    if [[ -n "${LOGS_DIR:-}" ]]; then
-      printf 'account\tjob_id\n%s\t%s\n' "${accounts[0]}" "${job_id}" >"${LOGS_DIR}/race_jobs.tsv"
-    fi
+    _race_write_jobs_tsv <<EOF
+account	job_id
+${accounts[0]}	${job_id}
+EOF
     return 0
   fi
 
@@ -148,14 +165,10 @@ run_slurm_account_race() {
     printf "  %-24s  job %s\n" "${accounts[i]}" "${id}"
   done
 
-  if [[ -n "${LOGS_DIR:-}" ]]; then
-    {
-      printf 'account\tjob_id\n'
-      for ((i = 0; i < num_accounts; i++)); do
-        printf '%s\t%s\n' "${accounts[i]}" "${job_ids[i]}"
-      done
-    } >"${LOGS_DIR}/race_jobs.tsv"
-  fi
+  _race_write_jobs_tsv <<EOF
+account	job_id
+$(for ((i = 0; i < num_accounts; i++)); do printf '%s\t%s\n' "${accounts[i]}" "${job_ids[i]}"; done)
+EOF
 
   local job_list
   job_list="$(IFS=,; echo "${job_ids[*]}")"
@@ -199,9 +212,10 @@ EOF
     _race_cancel_losers "${winning_job_id}" "${job_ids[@]}"
     for ((i = 0; i < num_accounts; i++)); do
       if [[ "${job_ids[i]}" == "${winning_job_id}" ]]; then
-        if [[ -n "${LOGS_DIR:-}" ]]; then
-          printf 'account\tjob_id\n%s\t%s\n' "${accounts[i]}" "${winning_job_id}" >"${LOGS_DIR}/race_jobs.tsv"
-        fi
+        _race_write_jobs_tsv <<EOF
+account	job_id
+${accounts[i]}	${winning_job_id}
+EOF
         echo "[result]"
         echo "  winner   job ${winning_job_id}  (${accounts[i]})"
         echo "  cancelled jobs (logs removed):"

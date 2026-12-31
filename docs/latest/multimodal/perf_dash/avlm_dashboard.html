@@ -11,52 +11,14 @@
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
-    --bg:      #ffffff;
-    --surface: #f5f5f5;
-    --border:  #dddddd;
-    --accent:  #76b900;
-    --text:    #212529;
-    --muted:   #6c757d;
-    --danger:  #dc3545;
-    --track:   #eeeeee;
-    --grid:    #e8e8e8;
-    --control: rgba(0,0,0,0.08);
-    --control-hover: rgba(255,255,255,0.5);
-    --shadow: rgba(0,0,0,0.15);
-    --success: #4a7a00;
-    --on-accent: #ffffff;
-    --gpu-a100: #176b5b;
-    --gpu-h100: #76b900;
-    --gpu-b200: #c5ee38;
-    --gpu-b200-table: #637b00;
-    --gpu-b300: #ddf58f;
-    --gpu-b300-table: #596400;
+    --gpu-a100: var(--nvidia-gray);
+    --gpu-h100: var(--nvidia-green);
+    --gpu-b200: var(--nvidia-blue);
+    --gpu-b300: var(--nvidia-teal);
     --gpu-a100-label: #ffffff;
-    --gpu-h100-label: #171717;
-    --gpu-b200-label: #171717;
-    --gpu-b300-label: #171717;
-    color-scheme: light;
-  }
-
-  html[data-theme="dark"] {
-    --bg:      #171717;
-    --surface: #232323;
-    --border:  #414141;
-    --text:    #f1f1f1;
-    --muted:   #b5b5b5;
-    --track:   #303030;
-    --grid:    #363636;
-    --control: rgba(255,255,255,0.10);
-    --control-hover: rgba(255,255,255,0.16);
-    --shadow: rgba(0,0,0,0.45);
-    --success: #9bd64b;
-    --gpu-a100: #2f9e86;
-    --gpu-h100: #76b900;
-    --gpu-b200: #d4ff55;
-    --gpu-b200-table: #a9ce35;
-    --gpu-b300: #e5f99c;
-    --gpu-b300-table: #b6c968;
-    color-scheme: dark;
+    --gpu-h100-label: #000000;
+    --gpu-b200-label: #ffffff;
+    --gpu-b300-label: #000000;
   }
 
   body {
@@ -72,7 +34,7 @@
 
   /* ── Top bar ─────────────────────────────────── */
   .topbar {
-    background: #1a1a1a;
+    background: var(--surface);
     padding: 0 24px;
     height: 48px;
     display: flex;
@@ -81,11 +43,11 @@
     flex-shrink: 0;
   }
   .topbar .logo   { color: var(--accent); font-weight: 700; font-size: 15px; letter-spacing: 0.5px; }
-  .topbar .sep    { color: #555; }
-  .topbar .title  { color: #ccc; font-size: 13px; }
+  .topbar .sep    { color: var(--border); }
+  .topbar .title  { color: var(--text); font-size: 13px; }
   .topbar .spacer { flex: 1; }
-  .topbar .stat   { color: #999; font-size: 12px; }
-  .topbar .stat span { color: #eee; font-weight: 600; }
+  .topbar .stat   { color: var(--muted); font-size: 12px; }
+  .topbar .stat span { color: var(--text); font-weight: 600; }
 
   /* ── Metric tabs ─────────────────────────────── */
   .view-tabs {
@@ -167,74 +129,11 @@
     color: var(--text);
   }
 
-  /* Hardware checkboxes — like the NVIDIA GPU checkboxes */
-  .hw-checks { display: flex; flex-direction: column; gap: 8px; }
-  .hw-check-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    cursor: pointer;
-    font-size: 14px;
-    color: var(--text);
-    padding: 3px 0;
-    user-select: none;
-  }
-  .hw-check-item input[type=checkbox] {
-    accent-color: var(--accent);
-    width: 15px; height: 15px;
-    flex-shrink: 0;
-    cursor: pointer;
-  }
   .hw-dot {
     width: 12px; height: 12px;
     border-radius: 50%;
     flex-shrink: 0;
   }
-  .hw-count { color: var(--muted); font-size: 13px; margin-left: auto; }
-
-  /* Custom multi-select dropdowns */
-  .ms-wrap { position: relative; }
-  .ms-trigger {
-    width: 100%;
-    padding: 8px 10px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    color: var(--text);
-    font-size: 14px;
-    cursor: pointer;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    user-select: none;
-    transition: border-color 0.15s;
-  }
-  .ms-trigger:hover { border-color: var(--muted); }
-  .ms-trigger.has-sel { border-color: var(--accent); }
-  .ms-trigger-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-  .ms-caret { font-size: 9px; color: var(--muted); transition: transform 0.15s; flex-shrink: 0; margin-left: 6px; }
-  .ms-caret.open { transform: rotate(180deg); }
-  .ms-badge {
-    background: var(--accent); color: var(--on-accent);
-    font-size: 10px; font-weight: 700;
-    padding: 1px 5px; border-radius: 8px;
-    margin-right: 4px; flex-shrink: 0;
-  }
-  .ms-dropdown {
-    position: absolute; top: calc(100% + 3px); left: 0; right: 0;
-    background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
-    z-index: 300; max-height: 220px; overflow-y: auto;
-    box-shadow: 0 8px 24px var(--shadow);
-  }
-  .ms-dropdown::-webkit-scrollbar { width: 4px; }
-  .ms-dropdown::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
-  .ms-opt {
-    padding: 8px 12px; display: flex; align-items: center; gap: 8px;
-    cursor: pointer; font-size: 14px; transition: background 0.1s;
-  }
-  .ms-opt:hover { background: var(--surface); }
-  .ms-opt input[type=checkbox] { accent-color: var(--accent); width: 14px; height: 14px; flex-shrink: 0; cursor: pointer; }
-  .ms-opt.all-opt { font-weight: 600; color: var(--accent); border-bottom: 1px solid var(--border); }
 
   .clear-btn {
     padding: 8px 14px;
@@ -249,7 +148,7 @@
     margin-top: 4px;
     text-align: center;
   }
-  .clear-btn:hover { border-color: var(--danger); color: var(--danger); }
+  .clear-btn:hover { border-color: var(--accent); color: var(--text); }
 
   /* ── Right content ───────────────────────────── */
   .content { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; padding: 20px 20px 16px; }
@@ -264,7 +163,6 @@
   }
   .chart-heading { flex: 1; min-width: 0; }
   .chart-title { font-size: 26px; font-weight: 700; color: var(--text); }
-  .chart-subtitle { margin-top: 2px; color: var(--muted); font-size: 12px; }
 
   /* Segmented control (Chart / Table) */
   .segmented {
@@ -388,8 +286,8 @@
     padding: 5px 12px; background: transparent; border: 1px solid var(--border);
     border-radius: 4px; color: var(--muted); font-size: 12px; cursor: pointer;
   }
-  .sm-btn:hover { border-color: var(--danger); color: var(--danger); }
-  .sm-btn.acc { border-color: var(--accent); color: var(--accent); }
+  .sm-btn:hover { border-color: var(--accent); color: var(--text); }
+  .sm-btn.acc { border-color: var(--accent); color: var(--text); }
   .sm-btn.acc:hover { background: var(--accent); color: var(--on-accent); }
 
   .mobile-filter-bar, .filter-scrim { display: none; }
@@ -416,32 +314,6 @@
     .view-tabs-list { min-width: max-content; }
     .view-tab { padding: 12px 18px; }
 
-    .mobile-filter-bar {
-      display: block;
-      padding: 10px 16px 0;
-    }
-    .filter-scrim {
-      display: block;
-      position: fixed;
-      inset: 0;
-      z-index: 800;
-      background: rgb(0 0 0 / 45%);
-    }
-    .sidebar {
-      position: fixed;
-      inset: 0 auto 0 0;
-      z-index: 900;
-      width: min(320px, 88vw);
-      box-shadow: 8px 0 28px var(--shadow);
-      transform: translateX(-105%);
-      visibility: hidden;
-      transition: transform 180ms ease, visibility 180ms ease;
-    }
-    .sidebar.mobile-open {
-      transform: translateX(0);
-      visibility: visible;
-    }
-    .sidebar-close { display: block; }
     .content {
       padding: 18px 16px 16px;
     }
@@ -450,7 +322,6 @@
   }
 
   @media (max-width: 640px) {
-    .view-tabs-list { min-width: 510px; }
     .view-tab { padding: 11px 14px; font-size: 12px; }
 
     .content { padding: 14px 12px 12px; }
@@ -467,6 +338,9 @@
     }
   }
 </style>
+<link rel="stylesheet" href="dashboard_theme.css">
+<script src="dashboard_layout.js"></script>
+<script src="dashboard_dropdown.js"></script>
 </head>
 <body>
 <div id="app" @click="closeAll">
@@ -519,22 +393,11 @@
 
       <!-- Model filter -->
       <div class="filter-section">
-        <div class="filter-label">Model</div>
-        <div class="ms-wrap">
-          <div class="ms-trigger" :class="{'has-sel': activeFilters.Model.length>0}" @click.stop="toggleDropdown('Model')">
-            <span v-if="activeFilters.Model.length>0" class="ms-badge">{{ activeFilters.Model.length }}</span>
-            <span class="ms-trigger-text" :title="filterLabel('Model')">{{ filterLabel('Model') }}</span>
-            <span class="ms-caret" :class="{open: openDropdown==='Model'}">▼</span>
-          </div>
-          <div class="ms-dropdown" v-if="openDropdown==='Model'" @click.stop>
-            <div class="ms-opt all-opt" @click="toggleAll('Model')">
-              <input type="checkbox" :checked="activeFilters.Model.length===0" @change="toggleAll('Model')"> All
-            </div>
-            <div v-for="opt in filterOptions.Model||[]" :key="opt" class="ms-opt" @click="toggleFilter('Model',opt)">
-              <input type="checkbox" :checked="activeFilters.Model.includes(opt)" @change.stop="toggleFilter('Model',opt)"> {{ opt }}
-            </div>
-          </div>
-        </div>
+        <label class="filter-label" for="training-model">Model</label>
+        <select id="training-model" name="model" multiple v-model="activeFilters.Model" v-filter-dropdown>
+          <option v-for="opt in filterOptions.Model" :key="opt" :value="opt"
+                  :label="opt === MODEL_NAME ? 'Nemotron 3 Nano Omni' : undefined">{{ opt }}</option>
+        </select>
       </div>
 
       <!-- Hardware: visible checkboxes with colored dots -->
@@ -547,29 +410,16 @@
               @change="toggleFilter('Hardware_clean', opt)">
             <span class="hw-dot" :style="{background: hardwareColor(opt)}"></span>
             {{ opt }}
-            <span class="hw-count">({{ hwCount(opt) }})</span>
           </label>
         </div>
       </div>
 
       <!-- Other filters: multi-select dropdowns -->
-      <div v-for="col in DROPDOWN_COLS" :key="col" class="filter-section">
-        <div class="filter-label">{{ FILTER_LABELS[col] }}</div>
-        <div class="ms-wrap">
-          <div class="ms-trigger" :class="{'has-sel': activeFilters[col].length>0}" @click.stop="toggleDropdown(col)">
-            <span v-if="activeFilters[col].length>0" class="ms-badge">{{ activeFilters[col].length }}</span>
-            <span class="ms-trigger-text">{{ filterLabel(col) }}</span>
-            <span class="ms-caret" :class="{open: openDropdown===col}">▼</span>
-          </div>
-          <div class="ms-dropdown" v-if="openDropdown===col" @click.stop>
-            <div class="ms-opt all-opt" @click="toggleAll(col)">
-              <input type="checkbox" :checked="activeFilters[col].length===0" @change="toggleAll(col)"> All
-            </div>
-            <div v-for="opt in filterOptions[col]||[]" :key="opt" class="ms-opt" @click="toggleFilter(col,opt)">
-              <input type="checkbox" :checked="activeFilters[col].includes(opt)" @change.stop="toggleFilter(col,opt)"> {{ opt }}
-            </div>
-          </div>
-        </div>
+      <div v-for="(col, index) in DROPDOWN_COLS" :key="col" class="filter-section">
+        <label class="filter-label" :for="'training-filter-' + index">{{ FILTER_LABELS[col] }}</label>
+        <select :id="'training-filter-' + index" multiple v-model="activeFilters[col]" v-filter-dropdown>
+          <option v-for="opt in filterOptions[col]" :key="opt" :value="opt">{{ opt }}</option>
+        </select>
       </div>
 
       <button class="clear-btn" @click.stop="clearAllFilters">Clear all filters</button>
@@ -582,7 +432,6 @@
       <div class="chart-header">
         <div class="chart-heading">
           <div class="chart-title">Best Observed Configurations</div>
-          <div class="chart-subtitle">Selected metric: {{ currentView?.label }}</div>
         </div>
         <div class="segmented" @click.stop>
           <div class="seg-item" :class="{active: mode==='chart'}" @click="mode='chart'">Chart</div>
@@ -601,6 +450,10 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <div class="metric-row">
+        <div class="units"><span>{{ currentView.xKey }}</span></div>
       </div>
 
       <!-- Chart view -->
@@ -663,12 +516,13 @@
 const { createApp, ref, computed, watch, onMounted, nextTick } = Vue;
 
 createApp({
+  directives: { filterDropdown: { mounted: syncFilterDropdown, updated: syncFilterDropdown } },
   setup() {
     const MODEL_NAME = 'nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16';
 
     const VIEWS = [
-      { id: 'throughput', label: 'Tokens/s/GPU', xKey: 'Tokens/s/GPU', direction: 'max' },
-      { id: 'cost', label: 'Relative Cost per Million Tokens', xKey: 'Cost per million tokens (relative)', direction: 'min' },
+      { id: 'throughput', label: 'Throughput', xKey: 'Tokens/s/GPU', direction: 'max' },
+      { id: 'cost', label: 'Relative Cost', xKey: 'Cost per million tokens (relative)', direction: 'min' },
       { id: 'step', label: 'Step Time', xKey: 'Step time (s)', direction: 'min' },
     ];
 
@@ -713,7 +567,6 @@ createApp({
     const filterOptions = ref({});
     const activeFilters = ref(Object.fromEntries(FILTER_COLS.map(c=>[c,[]])));
     activeFilters.value.Model=[MODEL_NAME];
-    const openDropdown  = ref(null);
     const dlMenuOpen    = ref(false);
     const tableSelected = ref(new Set());
     const tooltip       = ref({ visible:false, x:0, y:0, run:null });
@@ -777,15 +630,9 @@ createApp({
       const c=hardwareColor(hw);
       return {
         background: `color-mix(in srgb, ${c} 16%, transparent)`,
-        color: hw==='B200' ? 'var(--gpu-b200-table)' : hw==='B300' ? 'var(--gpu-b300-table)' : c,
+        color: 'var(--text)',
         border: `1px solid color-mix(in srgb, ${c} 45%, transparent)`,
       };
-    }
-
-    function hwCount(hw) {
-      return (window.AVLM_DATA||[]).filter(d=>
-        d.Hardware_clean===hw && d.Loader==='PF4' && d['Run status']==='Passed'
-      ).length;
     }
 
     function fmtMetric(val, metric) {
@@ -862,18 +709,10 @@ createApp({
       a.click(); URL.revokeObjectURL(a.href);
     }
 
-    function toggleDropdown(col) { openDropdown.value = openDropdown.value===col ? null : col; }
-    function closeAll() { openDropdown.value=null; dlMenuOpen.value=false; tooltip.value.visible=false; }
+    function closeAll() { dlMenuOpen.value=false; tooltip.value.visible=false; }
     function toggleFilter(col, val) {
       const arr=activeFilters.value[col], i=arr.indexOf(val);
       i===-1 ? arr.push(val) : arr.splice(i,1);
-    }
-    function toggleAll(col) { activeFilters.value[col]=[]; }
-    function filterLabel(col) {
-      const sel=activeFilters.value[col];
-      if (sel.length===0) return 'All';
-      if (sel.length<=2)  return sel.join(', ');
-      return sel.slice(0,2).join(', ')+' +'+(sel.length-2);
     }
     function clearAllFilters() {
       FILTER_COLS.forEach(c=>{activeFilters.value[c]=[];});
@@ -991,7 +830,7 @@ createApp({
       const svg=d3.select(svgEl.value)
         .attr('width',W).attr('height',H)
         .attr('role','img')
-        .attr('aria-label',`${view.label}. Best observed recipe per hardware within the current filters.`);
+        .attr('aria-label',`${view.xKey}. Best observed recipe per hardware within the current filters.`);
 
       svg.append('text')
         .attr('x',plotRight).attr('y',14).attr('text-anchor','end')
@@ -1037,14 +876,14 @@ createApp({
             .attr('width',Math.max(1,endX-plotLeft)).attr('height',barHeight)
             .attr('fill',color).attr('cursor','default')
             .on('mouseenter',function(ev,run){
-              d3.select(this).attr('opacity',0.78);
+              d3.select(this).attr('stroke','var(--text)').attr('stroke-width',1);
               showTooltip(ev,run);
             })
             .on('mousemove',function(ev){
               positionTooltip(ev);
             })
             .on('mouseleave',function(){
-              d3.select(this).attr('opacity',1);
+              d3.select(this).attr('stroke',null);
               tooltip.value.visible=false;
             });
 
@@ -1092,7 +931,7 @@ createApp({
     onMounted(()=>{
       fetchFilters(); fetchData(); syncTheme(); nextTick(renderChart);
       resizeObs=new ResizeObserver(()=>renderChart());
-      const el=document.querySelector('.main');
+      const el=document.querySelector('.content');
       if (el) resizeObs.observe(el);
       try {
         if (window.parent!==window) {
@@ -1106,11 +945,11 @@ createApp({
     return {
       MODEL_NAME, VIEWS, ALL_METRICS, FILTER_COLS, DROPDOWN_COLS, FILTER_LABELS, TABLE_COLS,
       svgEl, chartWrap, activeView, mode, filtersOpen, chartData, filterOptions, activeFilters,
-      openDropdown, dlMenuOpen, tableSelected, tooltip, sortCol, sortDir,
+      dlMenuOpen, tableSelected, tooltip, sortCol, sortDir,
       currentView, plottableCount, recommendedData, tableSelectedRows, sortedData,
-      toggleDropdown, closeAll, toggleFilter, toggleAll, filterLabel, clearAllFilters,
+      closeAll, toggleFilter, clearAllFilters,
       setSort, toggleSelectAll, toggleTableRow,
-      hardwareColor, hardwareLabelColor, hwStyle, hwCount, fmtMetric, fmtCost, tableHeader, exportCSV,
+      hardwareColor, hardwareLabelColor, hwStyle, fmtMetric, fmtCost, tableHeader, exportCSV,
     };
   }
 }).mount('#app');

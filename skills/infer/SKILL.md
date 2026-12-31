@@ -15,6 +15,16 @@ Turn an existing checkpoint plus a JSONL of video questions into
 `./avlm/inference/README.md` (every launch variant) and `./avlm/inference/INFERENCE_ENV_VARS.MD`
 (every override). This skill adds the decisions, checks and triage around them.
 
+Determine the model from the request or supplied config/checkpoint; ask only if
+unclear. Do not default to Nano Omni.
+
+Model coverage: Nano Omni (AutoModel and Megatron-Bridge; base, SFT and LoRA) only.
+For Super-VL, Qwen3.5-4B and Qwen3.5-9B, use the direct
+[AutoModel inference instructions](../../avlm/inference/README.md#automodel) with
+the model-specific [configs](../../avlm/inference/automodel/configs/) and
+[container](../../avlm/inference/README.md#compatible-container).
+Before Slurm submission, show the selected model, inference config path and container image.
+
 ## When to Use This Skill
 
 - Generate predictions with the base Nemotron-3-Nano-Omni model or a trained SFT/LoRA checkpoint.

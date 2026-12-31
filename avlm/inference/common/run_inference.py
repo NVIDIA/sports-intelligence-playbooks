@@ -21,6 +21,11 @@ import torch.distributed as dist
 from avlm.inference.common.models import get_model
 from avlm.inference.common.utils.json_io import load_jsonl, write_json, write_jsonl
 
+DEFAULT_MCQ_PROMPT_SUFFIX = (
+    "Reply with a single line starting with (A), (B), (C), or (D) "
+    "followed by the full option text."
+)
+
 def to_record(row, pred, idx, ground_truth, conversations, reasoning_trace, video_rel=None):
     return {
         "index": idx,
@@ -95,6 +100,15 @@ def _parse_qa(row):
             answer = turn.get("value", "")
     question = question.replace("<video-sound>", "").strip()
     return question, answer
+
+def _prepare_question(row, question, cfg):
+    """Optionally append MCQ format guidance to the user question (inference-time only)."""
+    suffix = cfg.get("mcq_prompt_suffix")
+    if suffix is None and cfg.get("mcq_format_hint"):
+        suffix = DEFAULT_MCQ_PROMPT_SUFFIX
+    if not suffix or row.get("evaluation_type") != "mcq":
+        return question
+    return f"{question}\n\n{suffix}".strip()
 
 def _video_rel(row):
     rel = row.get("video-sound") or row.get("video")
@@ -274,7 +288,7 @@ def main():
                 json.dump(state, f, indent=2)
 
     if world_size > 1:
-        dist.barrier()
+        dist.barrier(device_ids=[torch.cuda.current_device()])
 
     shard = [row for i, row in enumerate(rows) if i % data_world_size == data_rank]
 
@@ -306,42 +320,104 @@ def main():
                 continue
             work_items.append((i, row, global_idx, True))
 
-    for i, row, global_idx, is_real in work_items:
-        if requires_lockstep:
-            round_has_work = torch.tensor(int(is_real), dtype=torch.int32, device=model.device)
-            dist.all_reduce(round_has_work, op=dist.ReduceOp.MAX)
-            if int(round_has_work.item()) == 0:
-                continue
+    inference_batch_size = int(cfg.get("inference_batch_size", 1))
+    if inference_batch_size < 1:
+        raise ValueError("inference_batch_size must be at least 1")
+    _batch_model_names = {"nemotron_super_vl_hf", "qwen_hf", "qwen35_hf"}
+    use_batching = (
+        cfg.get("model_name") in _batch_model_names
+        and inference_batch_size > 1
+        and not requires_lockstep
+    )
 
-        video_rel = _video_rel(row)
-        video_path = _resolve_video_path(row, cfg['video_root'])
-        if not os.path.isfile(video_path):
-            raise FileNotFoundError(video_path)
+    if use_batching:
+        for start in range(0, len(work_items), inference_batch_size):
+            batch = work_items[start:start + inference_batch_size]
+            prepared = []
+            for _, row, global_idx, _ in batch:
+                video_rel = _video_rel(row)
+                video_path = _resolve_video_path(row, cfg["video_root"])
+                if not os.path.isfile(video_path):
+                    raise FileNotFoundError(video_path)
+                question, ground_truth = _parse_qa(row)
+                question = _prepare_question(row, question, cfg)
+                prepared.append(
+                    (row, global_idx, video_rel, video_path, question, ground_truth)
+                )
 
-        question, ground_truth = _parse_qa(row)
+            predictions = model.predict_batch(
+                [item[4] for item in prepared],
+                [item[3] for item in prepared],
+                **cfg,
+            )
+            if len(predictions) != len(prepared):
+                raise RuntimeError(
+                    f"predict_batch returned {len(predictions)} results for "
+                    f"{len(prepared)} inputs"
+                )
 
-        pred, conversations = model.predict(
-            question,
-            video_path,
-            **cfg,
-        )
+            for item, (pred, conversations) in zip(prepared, predictions):
+                row, global_idx, video_rel, _, _, ground_truth = item
+                pred, reasoning_trace = split_thinking(pred)
+                rec = to_record(
+                    row,
+                    pred,
+                    global_idx,
+                    ground_truth,
+                    conversations,
+                    reasoning_trace,
+                    video_rel=video_rel,
+                )
+                rank_records[global_idx] = rec
+                if rank == 0 or world_size == 1:
+                    print(
+                        f"[{global_idx + 1}/{len(rows)}] "
+                        f"{rec['id']}: {pred[:80]}..."
+                    )
 
-        pred, reasoning_trace = split_thinking(pred)
-        
-        if is_real and writes_results:
-            rec = to_record(row, pred, global_idx, ground_truth, conversations, reasoning_trace, video_rel=video_rel)
-            rank_records[global_idx] = rec
+            if writes_results:
+                tmp_path = rank_path + ".tmp"
+                with open(tmp_path, "w") as f:
+                    json.dump({str(k): v for k, v in rank_records.items()}, f)
+                os.replace(tmp_path, rank_path)
+    else:
+        for i, row, global_idx, is_real in work_items:
+            if requires_lockstep:
+                round_has_work = torch.tensor(int(is_real), dtype=torch.int32, device=model.device)
+                dist.all_reduce(round_has_work, op=dist.ReduceOp.MAX)
+                if int(round_has_work.item()) == 0:
+                    continue
 
-            tmp_path = rank_path + ".tmp"
-            with open(tmp_path, "w") as f:
-                json.dump({str(k): v for k, v in rank_records.items()}, f)
-            os.replace(tmp_path, rank_path)
+            video_rel = _video_rel(row)
+            video_path = _resolve_video_path(row, cfg['video_root'])
+            if not os.path.isfile(video_path):
+                raise FileNotFoundError(video_path)
 
-            if rank == 0 or world_size == 1:
-                print(f"[{global_idx + 1}/{len(rows)}] {rec['id']}: {pred[:80]}...")
+            question, ground_truth = _parse_qa(row)
+            question = _prepare_question(row, question, cfg)
+
+            pred, conversations = model.predict(
+                question,
+                video_path,
+                **cfg,
+            )
+
+            pred, reasoning_trace = split_thinking(pred)
+
+            if is_real and writes_results:
+                rec = to_record(row, pred, global_idx, ground_truth, conversations, reasoning_trace, video_rel=video_rel)
+                rank_records[global_idx] = rec
+
+                tmp_path = rank_path + ".tmp"
+                with open(tmp_path, "w") as f:
+                    json.dump({str(k): v for k, v in rank_records.items()}, f)
+                os.replace(tmp_path, rank_path)
+
+                if rank == 0 or world_size == 1:
+                    print(f"[{global_idx + 1}/{len(rows)}] {rec['id']}: {pred[:80]}...")
 
     if world_size > 1:
-        dist.barrier()
+        dist.barrier(device_ids=[torch.cuda.current_device()])
 
     if rank == 0:
         merged = {}

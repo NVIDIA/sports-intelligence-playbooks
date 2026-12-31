@@ -56,6 +56,7 @@ num_nodes=2 MAX_STEPS=10 \
 | `MAX_VIDEO_FRAMES` | Recipe | Maximum sampled frames for both training and validation in packed and non-packed modes |
 | `VAL_MAX_VIDEO_FRAMES` | Training value | Separate validation frame override |
 | `VIDEO_SAMPLE_FPS` | Recipe | Training video sampling rate |
+| `VIDEO_DECODE` | `decord` | Train/validation preprocessing: `decord` or `nvdec`; NVDEC requires zero workers and `resize_to_512: false` |
 | `VAL_VIDEO_SAMPLE_FPS` | Validation recipe or training value | Validation sampling rate; defaults to `VIDEO_SAMPLE_FPS` when unset |
 | `VAL_EVERY_STEPS` | Recipe | Validation interval |
 | `VAL_SAMPLE_RATIO` | Recipe | Fraction of the validation dataset to use |

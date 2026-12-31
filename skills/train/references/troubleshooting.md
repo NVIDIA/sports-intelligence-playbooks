@@ -56,4 +56,8 @@ sacct -j <jobid> -X -o JobID,State,ExitCode,Reason
 | Resume fails on dataloader or sharding state | `num_nodes` or parallelism changed since the checkpoint | Use a new `MODEL_NAME`, or restore the original topology |
 | Megatron-Bridge LoRA restarts from step 0 | `RESUME_CHECKPOINT=1` missing | Relaunch with the prefix and the same `MODEL_NAME` |
 
+Current Nano Omni and Super-VL AutoModel LoRA recipes include `mixer.out_proj`,
+superseding the exclusion advice above. Verify that merging each saved adapter
+changes the base weight in its dtype; nonzero `lora_B` alone is insufficient.
+
 Report the job id, the first error line with its file and line number, and the fix applied. Change one thing per resubmission.

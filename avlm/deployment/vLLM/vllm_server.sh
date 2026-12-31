@@ -23,11 +23,28 @@ unset VLLM_ATTENTION_BACKEND VLLM_USE_DEEP_GEMM VLLM_MOE_USE_DEEP_GEMM \
   VLLM_ENABLE_CHUNKED_PREFILL VLLM_ASYNC_SCHEDULING VLLM_ENABLE_FLASHINFER_AUTOTUNE \
   VLLM_DISABLE_COMPILE_CACHE VLLM_ENFORCE_EAGER CUBLAS_WORKSPACE_CONFIG
 source_serve_params "${DEPLOY_ROOT}" "${REPO_ROOT}"
+
+# Keep legacy backend selection; new configs only need video_decode.
+VLLM_VIDEO_BACKEND="${VLLM_VIDEO_BACKEND:-hub_checkpoint}"
+if [[ "${VLLM_VIDEO_DECODE:-auto}" != "auto" && "${VLLM_VIDEO_BACKEND}" != "hub_checkpoint" ]]; then
+  echo "[ERROR] video_decode conflicts with video_backend=${VLLM_VIDEO_BACKEND}; remove video_backend to use video_decode" >&2
+  exit 1
+fi
+export VLLM_VIDEO_DECODE="${VLLM_VIDEO_DECODE:-auto}"
+case "${VLLM_VIDEO_DECODE}" in
+  auto | decord | opencv) ;;
+  nvdec) export VLLM_WORKER_MULTIPROC_METHOD=spawn ;;
+  *)
+    echo "[ERROR] Unknown video_decode: ${VLLM_VIDEO_DECODE}; choose auto, decord, opencv, or nvdec" >&2
+    exit 1
+    ;;
+esac
+
 vllm_guess_cache_dir "${REPO_ROOT}"
 if [[ "${1:-}" == "start" ]]; then
   # shellcheck source=utils/_vllm_env.sh
   source "${DEPLOY_ROOT}/utils/_vllm_env.sh"
-  # Default on: decord + client/requirements.txt (or VLLM_EXTRA_PIP_SPEC); no-op when importable or cached in vllm_extra_venv.
+  # Install video/client extras and the optional NVDEC requirement selected by YAML.
   if _vllm_truthy "${VLLM_INSTALL_EXTRA:-1}"; then
     _vllm_install_missing_extras || exit 1
   else
@@ -50,8 +67,7 @@ MAX_MODEL_LEN="${VLLM_MAX_MODEL_LEN:-131072}"
 STARTUP_TIMEOUT="${VLLM_STARTUP_TIMEOUT:-2000}"
 NUM_FRAMES="${NUM_FRAMES:-128}"
 FPS="${FPS:-2}"
-# hub_checkpoint: Hub video_io.py index math (see utils/hub_checkpoint_video_loader.py). opencv: stock vLLM.
-VLLM_VIDEO_BACKEND="${VLLM_VIDEO_BACKEND:-hub_checkpoint}"
+export PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
 VIDEO_PRUNING_RATE="${VIDEO_PRUNING_RATE:-0.0}"
 VLLM_ENABLE_REASONING="${VLLM_ENABLE_REASONING:-0}"
 VLLM_REASONING_PARSER="${VLLM_REASONING_PARSER:-nemotron_v3}"
@@ -86,13 +102,14 @@ usage() {
 
 _write_state() {
   mkdir -p "${STATE_DIR}"
-  python3 - "${STATE_FILE}" "${1}" "${VLLM_PORT}" "${MODEL_PATH}" "${SERVED_MODEL_NAME}" <<'PY'
+  python3 - "${STATE_FILE}" "${1}" "${VLLM_PORT}" "${MODEL_PATH}" "${SERVED_MODEL_NAME}" "${2}" <<'PY'
 import json
 import sys
 
-path, pid, port, model, served_name = sys.argv[1:6]
+path, pid, port, model, served_name, enable_mps = sys.argv[1:]
 payload = {
     "pid": int(pid),
+    "enable_mps": enable_mps == "true",
     "url": f"http://127.0.0.1:{port}",
     "model": model,
     "served_model_name": served_name,
@@ -123,6 +140,16 @@ _cmd_start() {
     exit 1
   fi
   local gpu_count=$((DP_SIZE * TP_SIZE))
+  local enable_mps=false
+  local -a server=("${PYTHON}" "${SERVE_BIN}")
+  if _vllm_truthy "${VLLM_ENABLE_MPS:-0}"; then
+    if ((gpu_count != 1)); then
+      echo "[ERROR] enable_mps requires tensor_parallel_size and data_parallel_size of 1" >&2
+      return 1
+    fi
+    enable_mps=true
+    server=("${PYTHON}" "${DEPLOY_ROOT}/utils/run_with_mps.py" "${SERVE_BIN}")
+  fi
   local serve_cvd=""
   serve_cvd="$(vllm_resolve_serve_cuda_visible_devices "${gpu_count}")" || exit 1
   vllm_validate_tp_and_visible_devices "${gpu_count}" "${serve_cvd}" || exit 1
@@ -143,7 +170,15 @@ _cmd_start() {
   local quant_info="${VLLM_QUANTIZATION:-none}"
   local queued_reqs_info=off
   [[ -n "${MAX_NUM_QUEUED_REQS}" ]] && queued_reqs_info="${MAX_NUM_QUEUED_REQS}"
-  echo "[INFO] Starting vLLM server: model=${MODEL_PATH} tp=${TP_SIZE} dp=${DP_SIZE} port=${VLLM_PORT} max_num_queued_reqs=${queued_reqs_info} dtype=${VLLM_DTYPE} quantization=${quant_info} enforce_eager=${eager_flag} attention_backend=${attn_info} kv_cache_dtype=${kv_info} kv_cache_memory=${kv_mem_info} moe_backend=${moe_info} linear_backend=${linear_info} compilation_config=${compile_info} reasoning=${reasoning_flag} video_backend=${VLLM_VIDEO_BACKEND} gpus=${gpu_info}"
+  local media_cache=default
+  if [[ -n "${VLLM_ENABLE_MEDIA_CACHE:-}" ]]; then
+    if _vllm_truthy "${VLLM_ENABLE_MEDIA_CACHE}"; then
+      media_cache=on
+    else
+      media_cache=off
+    fi
+  fi
+  echo "[INFO] Starting vLLM server: model=${MODEL_PATH} tp=${TP_SIZE} dp=${DP_SIZE} port=${VLLM_PORT} max_num_queued_reqs=${queued_reqs_info} dtype=${VLLM_DTYPE} quantization=${quant_info} enforce_eager=${eager_flag} attention_backend=${attn_info} kv_cache_dtype=${kv_info} kv_cache_memory=${kv_mem_info} moe_backend=${moe_info} linear_backend=${linear_info} compilation_config=${compile_info} reasoning=${reasoning_flag} video_backend=${VLLM_VIDEO_BACKEND} video_decode=${VLLM_VIDEO_DECODE} media_cache=${media_cache} gpus=${gpu_info}"
 
   local -a serve_args=(
     --model "${MODEL_PATH}"
@@ -159,6 +194,9 @@ _cmd_start() {
     --max-num-seqs "${MAX_NUM_SEQS}"
     --video-pruning-rate "${VIDEO_PRUNING_RATE}"
   )
+  if [[ "${VLLM_MODEL_FAMILY:-}" == "qwen3_5" ]]; then
+    serve_args+=(--chat-template-content-format openai)
+  fi
   if [[ -n "${MAX_NUM_QUEUED_REQS}" ]]; then
     if ! [[ "${MAX_NUM_QUEUED_REQS}" =~ ^[0-9]+$ ]] || ((MAX_NUM_QUEUED_REQS < 1)); then
       echo "[ERROR] max_num_queued_reqs must be a positive integer (got: ${MAX_NUM_QUEUED_REQS})" >&2
@@ -169,6 +207,11 @@ _cmd_start() {
   serve_args+=(
     --media-io-kwargs "{\"video\": {\"fps\": ${FPS}, \"num_frames\": ${NUM_FRAMES}, \"video_backend\": \"${VLLM_VIDEO_BACKEND}\"}}"
   )
+  if [[ -n "${VLLM_CAP_PIXELS_PER_FRAME:-}" ]]; then
+    local cap_pixels=false
+    _vllm_truthy "${VLLM_CAP_PIXELS_PER_FRAME}" && cap_pixels=true
+    serve_args+=(--mm-processor-kwargs "{\"cap_pixels_per_frame\": ${cap_pixels}}")
+  fi
   if _vllm_truthy "${VLLM_ENABLE_REASONING}"; then
     serve_args+=(--reasoning-parser "${VLLM_REASONING_PARSER}")
   fi
@@ -217,6 +260,16 @@ _cmd_start() {
       serve_args+=(--no-enable-flashinfer-autotune)
     fi
   fi
+  # Same switch for CPU and NVDEC. Off disables prefix reuse and the
+  # multimodal processor cache. On keeps vLLM's processor cache and, for
+  # NVDEC, serve.py makes CUDA frames hashable so that cache can hit.
+  if [[ -n "${VLLM_ENABLE_MEDIA_CACHE:-}" ]]; then
+    if _vllm_truthy "${VLLM_ENABLE_MEDIA_CACHE}"; then
+      serve_args+=(--enable-prefix-caching)
+    else
+      serve_args+=(--no-enable-prefix-caching --mm-processor-cache-gb 0)
+    fi
+  fi
 
   if _vllm_truthy "${VLLM_DISABLE_COMPILE_CACHE:-0}"; then
     export VLLM_DISABLE_COMPILE_CACHE=1
@@ -230,17 +283,17 @@ _cmd_start() {
   echo "[INFO] Launch: ${PYTHON} ${SERVE_BIN} (log=${LOG_FILE})" >&2
   if [[ -n "${serve_cvd}" ]]; then
     CUDA_VISIBLE_DEVICES="${serve_cvd}" \
-      nohup "${PYTHON}" "${SERVE_BIN}" \
+      nohup "${server[@]}" \
       "${serve_args[@]}" \
       > "${LOG_FILE}" 2>&1 &
   else
-    nohup "${PYTHON}" "${SERVE_BIN}" \
+    nohup "${server[@]}" \
       "${serve_args[@]}" \
       > "${LOG_FILE}" 2>&1 &
   fi
 
   pid=$!
-  _write_state "${pid}"
+  _write_state "${pid}" "${enable_mps}"
 
   for _ in $(seq 1 "${STARTUP_TIMEOUT}"); do
     if ! kill -0 "${pid}" 2>/dev/null; then
@@ -262,6 +315,10 @@ _cmd_start() {
 
   echo "[ERROR] Server did not become healthy within ${STARTUP_TIMEOUT}s" >&2
   tail -n 40 "${LOG_FILE}" >&2 || true
+  if [[ "${enable_mps}" == true ]]; then
+    _vllm_stop_tracked_server "${pid}" "${enable_mps}"
+    rm -f "${STATE_FILE}"
+  fi
   exit 1
 }
 
@@ -271,13 +328,13 @@ _vllm_pkill_pattern() {
   pkill "-${sig}" -f "${pattern}" 2>/dev/null || true
 }
 
-_vllm_kill_descendants() {
+_vllm_process_tree() {
   local root_pid="$1"
   local child
   for child in $(pgrep -P "${root_pid}" 2>/dev/null || true); do
-    _vllm_kill_descendants "${child}"
+    _vllm_process_tree "${child}"
   done
-  kill -TERM "${root_pid}" 2>/dev/null || true
+  echo "${root_pid}"
 }
 
 _vllm_kill_tcp_listeners() {
@@ -383,17 +440,45 @@ _vllm_stop_orphans() {
   _vllm_free_serve_ports
 }
 
+_vllm_stop_tracked_server() {
+  local pid="$1" enable_mps="${2:-${VLLM_ENABLE_MPS:-0}}"
+  # A worker can outlive the launcher and lose its parent PID during shutdown.
+  local -a targets
+  mapfile -t targets < <(_vllm_process_tree "${pid}")
+  kill -TERM "${targets[@]}" 2>/dev/null || true
+  if _vllm_truthy "${enable_mps}"; then
+    # Allow up to 10 seconds each for MPS quit and daemon exit, plus time to remove the pipes.
+    local i index
+    for ((i = 0; i < 25; i++)); do
+      for index in "${!targets[@]}"; do
+        kill -0 "${targets[index]}" 2>/dev/null || unset 'targets[index]'
+      done
+      ((${#targets[@]})) || return 0
+      sleep 1
+    done
+  else
+    targets=("${pid}")
+    sleep 2
+  fi
+  kill -KILL "${targets[@]}" 2>/dev/null || true
+}
+
 _cmd_stop() {
-  local pid=""
+  local pid="" enable_mps=""
   if [[ -f "${STATE_FILE}" ]]; then
-    pid="$(python3 -c "import json; print(json.load(open('${STATE_FILE}')).get('pid',''))" 2>/dev/null || true)"
+    # The serve YAML may have changed since the server started.
+    read -r pid enable_mps < <(python3 -c '
+import json
+import sys
+
+state = json.load(sys.stdin)
+print(state["pid"], state.get("enable_mps", ""))
+' <"${STATE_FILE}" 2>/dev/null) || true
   fi
 
   if [[ -n "${pid}" ]] && kill -0 "${pid}" 2>/dev/null; then
     echo "[INFO] Stopping vLLM server pid=${pid} (process tree)"
-    _vllm_kill_descendants "${pid}"
-    sleep 2
-    kill -KILL "${pid}" 2>/dev/null || true
+    _vllm_stop_tracked_server "${pid}" "${enable_mps}"
   elif [[ -n "${pid}" ]]; then
     echo "[INFO] Tracked pid=${pid} is not running"
   else

@@ -18,26 +18,40 @@ hoists ``dataloader.packed_sequence`` before training when packing is enabled.
 
 from __future__ import annotations
 
-import inspect
 import logging
 import math
 import os
 import time
-from contextvars import ContextVar
 from copy import deepcopy
 from typing import Any, Iterator
 
 import torch
 from torch.utils.data import DataLoader
 from nemo_automodel.components.config.loader import ConfigNode
-from nemo_automodel.components.distributed.cp_utils import make_cp_batch_and_ctx
+try:
+    from nemo_automodel.components.distributed.cp_utils import make_cp_batch_and_ctx
+
+    _ContextParallelSharder = None
+except ImportError:
+    make_cp_batch_and_ctx = None
+    from nemo_automodel.components.distributed.context_parallel import (
+        ContextParallelSharder as _ContextParallelSharder,
+    )
 from nemo_automodel.components.loggers.metric_logger import MetricsSample
 from nemo_automodel.components.loss.linear_ce import FusedLinearCrossEntropy
-from nemo_automodel.components.training.rng import ScopedRNG
+from nemo_automodel.components.training.rng import RNGState, ScopedRNG
+
+if hasattr(torch.serialization, "add_safe_globals"):
+    torch.serialization.add_safe_globals([RNGState])
 from nemo_automodel.components.utils.model_utils import VLM_INPUT_KEYS, filter_forward_kwargs
 from nemo_automodel.recipes.vlm.finetune import FinetuneRecipeForVLM as _FinetuneRecipeForVLM
 from nemo_automodel.recipes.vlm import finetune as finetune_mod
 from nemo_automodel.recipes.vlm.finetune import _get_model_name, calculate_loss, main as _main
+from avlm.training.automodel.training_data_processing.model_setup import (
+    apply_never_grad_param_freeze_patch,
+    native_fused_adam_checkpoint_restore,
+)
+from avlm.training.automodel.training_data_processing.packing import recipe_uses_hf_vlm_collate
 from avlm.training.automodel.training_data_processing.val_shard_sampler import (
     ValShardSampler,
     log_val_shard_layout,
@@ -47,6 +61,7 @@ from avlm.utils.batch_memory import (
     release_grad_accum_batches,
     release_vlm_batch,
 )
+from avlm.utils.slurm_job_time import exit_mins_before_slurm_limit, slurm_job_remaining_seconds
 
 logger = logging.getLogger(__name__)
 
@@ -162,6 +177,27 @@ def _config_mutation_root(cfg: Any) -> Any:
     if hasattr(cfg, "_raw"):
         return cfg._raw
     return cfg
+
+
+def configure_video_decode(cfg: Any) -> None:
+    """Use one decoder for packed and unpacked training and validation batches."""
+    video_decode = _cfg_get(cfg, "video_decode", "decord")
+    if video_decode not in {"decord", "nvdec"}:
+        raise ValueError("video_decode must be decord or nvdec")
+
+    for dataset_key, loader_key in (
+        ("dataset", "dataloader"), ("validation_dataset", "validation_dataloader"),
+    ):
+        dataset = _cfg_get(cfg, dataset_key, None)
+        loader = _cfg_get(cfg, loader_key, None)
+        if video_decode == "nvdec" and int(_cfg_get(loader, "num_workers", 0)) != 0:
+            raise ValueError(f"video_decode=nvdec requires {loader_key}.num_workers: 0")
+        # Packed batches decode in the dataset; unpacked batches decode in collate.
+        if dataset is not None:
+            dataset.video_decode = video_decode
+        collate = _cfg_get(loader, "collate_fn", None)
+        if collate is not None:
+            collate.video_decode = video_decode
 
 
 def hoist_packed_sequence_for_automodel(cfg: Any, *, enabled: bool) -> None:
@@ -307,97 +343,6 @@ def _finalize_val_dataloader(dataloader: Any, *, num_replicas: int, rank: int) -
     )
 
 
-_MAMBA_KERNEL_NAME = "mamba_split_conv1d_scan_combined"
-_MAMBA_PATCHED = "_avlm_mamba_out_proj_lora"
-_MAMBA_OUT_PROJ: ContextVar[torch.nn.Module | None] = ContextVar(
-    "avlm_mamba_out_proj_lora", default=None
-)
-
-
-def _has_lora(module: torch.nn.Module | None) -> bool:
-    return module is not None and hasattr(module, "lora_A") and hasattr(module, "lora_B")
-
-
-def _call_mamba_without_out_proj(kernel, args, kwargs):
-    """Run the fused Mamba kernel without its output projection."""
-    try:
-        bound = inspect.signature(kernel).bind(*args, **kwargs)
-    except (TypeError, ValueError):
-        bound = None
-    if bound is not None and "outproj_weight" in bound.signature.parameters:
-        if bound.arguments.get("outproj_weight") is None:
-            return kernel(*args, **kwargs), False
-        bound.arguments["outproj_weight"] = None
-        bound.arguments["outproj_bias"] = None
-        return kernel(*bound.args, **bound.kwargs), True
-    if kwargs.get("outproj_weight") is None:
-        return kernel(*args, **kwargs), False
-    kwargs = dict(kwargs)
-    kwargs["outproj_weight"] = None
-    kwargs["outproj_bias"] = None
-    return kernel(*args, **kwargs), True
-
-
-def _enable_mamba_out_proj_lora(_model: torch.nn.Module) -> int:
-    """Make fused Mamba training call an attached ``out_proj`` LoRA adapter."""
-    from mamba_ssm.ops.triton import ssd_combined
-    from nemo_automodel.components.models.nemotron_v3.layers import NemotronV3Mamba2Mixer
-
-    forward = NemotronV3Mamba2Mixer.forward
-    if getattr(forward, _MAMBA_PATCHED, False):
-        return 1
-    kernel = getattr(ssd_combined, _MAMBA_KERNEL_NAME, None)
-    if not callable(kernel) or _MAMBA_KERNEL_NAME not in forward.__code__.co_names:
-        return 0
-
-    def kernel_without_out_proj(*args, **kwargs):
-        out_proj = _MAMBA_OUT_PROJ.get()
-        if out_proj is None:
-            return kernel(*args, **kwargs)
-        result, stripped = _call_mamba_without_out_proj(kernel, args, kwargs)
-        return out_proj(result) if stripped else result
-
-    def forward_with_out_proj_lora(self, *args, **kwargs):
-        out_proj = getattr(self, "out_proj", None)
-        if not _has_lora(out_proj):
-            return forward(self, *args, **kwargs)
-        token = _MAMBA_OUT_PROJ.set(out_proj)
-        try:
-            return forward(self, *args, **kwargs)
-        finally:
-            _MAMBA_OUT_PROJ.reset(token)
-
-    setattr(kernel_without_out_proj, _MAMBA_PATCHED, True)
-    ssd_combined.mamba_split_conv1d_scan_combined = kernel_without_out_proj
-    setattr(forward_with_out_proj_lora, _MAMBA_PATCHED, True)
-    NemotronV3Mamba2Mixer.forward = forward_with_out_proj_lora
-    logger.info("Enabled Mamba out_proj LoRA path.")
-    return 1
-
-
-def apply_never_grad_param_freeze_patch() -> None:
-    """Freeze the unused RADIO patch embedder before optimizer construction."""
-    setup_globals = _FinetuneRecipeForVLM.setup.__globals__
-    if getattr(setup_globals["build_model"], "_avlm_never_grad_freeze", False):
-        return
-    orig_build_model = setup_globals["build_model"]
-
-    def build_model_freezing_never_grad(*args, **kwargs):
-        model = orig_build_model(*args, **kwargs)
-        enabled = _enable_mamba_out_proj_lora(model)
-        peft = kwargs.get("cfg_peft", args[2] if len(args) > 2 else None)
-        if peft is not None and "*mixer.out_proj*" not in peft.exclude_modules and not enabled:
-            raise RuntimeError("Mamba out_proj LoRA was requested but its training path was not enabled")
-        # The unused embedder receives no gradients and has no optimizer state to restore.
-        for name, param in model.named_parameters():
-            if name == "vision_model.radio_model.model.patch_generator.embedder.weight":
-                param.requires_grad = False
-        return model
-
-    build_model_freezing_never_grad._avlm_never_grad_freeze = True
-    setup_globals["build_model"] = build_model_freezing_never_grad
-
-
 class FinetuneRecipeForVLM(_FinetuneRecipeForVLM):
     """VLM finetune recipe; optional neat packing via ``dataloader.use_sequence_packing``."""
 
@@ -407,6 +352,7 @@ class FinetuneRecipeForVLM(_FinetuneRecipeForVLM):
         self._validation_packed_sequence_overrides = _cfg_to_dict(
             validation_packed_sequence_overrides(cfg)
         )
+        configure_video_decode(cfg)
         enabled = sequence_packing_enabled(cfg) and packed_sequence_pack_size(cfg) > 0
         hoist_packed_sequence_for_automodel(cfg, enabled=enabled)
         super().__init__(cfg)
@@ -435,7 +381,59 @@ class FinetuneRecipeForVLM(_FinetuneRecipeForVLM):
         """Release checkpoint-loading buffers and initialize CUDA communicators."""
         import gc
 
-        super().load_checkpoint(restore_from)
+        skip_dl = os.environ.get("SKIP_DATALOADER_CHECKPOINT_RESTORE", "").strip() == "1"
+        checkpointer = getattr(self, "checkpointer", None)
+        orig_load_on_dp = None
+        if skip_dl and checkpointer is not None:
+            orig_load_on_dp = checkpointer.load_on_dp_ranks
+            dp_rank = checkpointer.dp_rank
+
+            def _warn_dataloader_starts_fresh(ckpt_file: str) -> None:
+                if torch.distributed.is_available() and torch.distributed.is_initialized():
+                    if torch.distributed.get_rank() != 0:
+                        return
+                elif dp_rank != 0:
+                    return
+                logger.warning(
+                    "SKIP_DATALOADER_CHECKPOINT_RESTORE=1: missing %s; dataloader starts fresh.",
+                    ckpt_file,
+                )
+
+            def load_on_dp_ranks(state, state_name, path):
+                if state_name != "dataloader":
+                    return orig_load_on_dp(state, state_name, path)
+                ckpt_file = os.path.join(path, state_name, f"{state_name}_dp_rank_{dp_rank}.pt")
+                local_has = os.path.isfile(ckpt_file)
+                if torch.distributed.is_available() and torch.distributed.is_initialized():
+                    device = (
+                        torch.device("cuda", torch.cuda.current_device())
+                        if torch.cuda.is_available()
+                        else torch.device("cpu")
+                    )
+                    flag = torch.tensor(1 if local_has else 0, device=device, dtype=torch.int32)
+                    lo, hi = flag.clone(), flag.clone()
+                    torch.distributed.all_reduce(lo, op=torch.distributed.ReduceOp.MIN)
+                    torch.distributed.all_reduce(hi, op=torch.distributed.ReduceOp.MAX)
+                    if lo.item() == 0 and hi.item() == 1:
+                        raise RuntimeError(
+                            "SKIP_DATALOADER_CHECKPOINT_RESTORE=1 but dataloader shards are "
+                            "missing on only some ranks; restore backups or unset the env var."
+                        )
+                    if hi.item() == 0:
+                        _warn_dataloader_starts_fresh(ckpt_file)
+                        return
+                elif not local_has:
+                    _warn_dataloader_starts_fresh(ckpt_file)
+                    return
+                return orig_load_on_dp(state, state_name, path)
+
+            checkpointer.load_on_dp_ranks = load_on_dp_ranks
+        try:
+            with native_fused_adam_checkpoint_restore(checkpointer):
+                super().load_checkpoint(restore_from)
+        finally:
+            if orig_load_on_dp is not None:
+                checkpointer.load_on_dp_ranks = orig_load_on_dp
         if not torch.cuda.is_available():
             return
         gc.collect()
@@ -458,18 +456,93 @@ class FinetuneRecipeForVLM(_FinetuneRecipeForVLM):
 
     def _forward_backward_step(self, idx, batch, **kwargs):
         """Release the CPU collated batch after each grad-accum microbatch."""
+        profile = os.environ.get("AVLM_PROFILE_STEP", "").strip().lower() in {"1", "true", "yes"}
+        t0 = time.perf_counter() if profile and idx == 0 and kwargs.get("is_train", True) else 0.0
+        if profile and idx == 0 and kwargs.get("is_train", True) and getattr(self.dist_env, "is_main", False):
+            seq = None
+            if isinstance(batch.get("input_ids"), torch.Tensor):
+                seq = int(batch["input_ids"].shape[-1])
+            logger.info("AVLM_PROFILE_STEP forward+backward start (microbatch=%s, seq_len=%s)", idx, seq)
         try:
             super()._forward_backward_step(idx, batch, **kwargs)
         finally:
+            if profile and idx == 0 and kwargs.get("is_train", True) and getattr(self.dist_env, "is_main", False):
+                if torch.cuda.is_available():
+                    torch.cuda.synchronize()
+                logger.info("AVLM_PROFILE_STEP forward+backward done %.2fs", time.perf_counter() - t0)
             if kwargs.get("is_train", True):
                 release_vlm_batch(batch)
 
     def _run_train_optim_step(self, batches, max_grad_norm: float | None = None):
+        profile = os.environ.get("AVLM_PROFILE_STEP", "").strip().lower() in {"1", "true", "yes"}
+        t0 = time.perf_counter() if profile else 0.0
+        if profile and getattr(self.dist_env, "is_main", False):
+            logger.info("AVLM_PROFILE_STEP optim_step start (n_microbatches=%s)", len(batches))
         try:
-            return super()._run_train_optim_step(batches, max_grad_norm)
+            out = super()._run_train_optim_step(batches, max_grad_norm)
+            if profile and getattr(self.dist_env, "is_main", False):
+                if torch.cuda.is_available():
+                    torch.cuda.synchronize()
+                logger.info("AVLM_PROFILE_STEP optim_step done %.2fs", time.perf_counter() - t0)
+            return out
         finally:
             release_grad_accum_batches(batches)
             post_optimizer_cpu_gc()
+
+    def _stop_for_slurm_time_limit(self, epoch: int, log_data: Any, val_loss: dict) -> bool:
+        """After a completed step: if allocation time is low, save checkpoint and stop."""
+        mins = exit_mins_before_slurm_limit()
+        if mins is None:
+            return False
+        if not getattr(self, "_slurm_graceful_exit_logged", False):
+            self._slurm_graceful_exit_logged = True
+            logger.info(
+                "Slurm graceful exit: save checkpoint and stop when <%s min remain on the allocation",
+                mins,
+            )
+
+        is_rank0 = (
+            not torch.distributed.is_available()
+            or not torch.distributed.is_initialized()
+            or torch.distributed.get_rank() == 0
+        )
+        rank0_stop = False
+        remaining: int | None = None
+        if is_rank0:
+            remaining = slurm_job_remaining_seconds()
+            if remaining is None and not getattr(self, "_slurm_remaining_unknown_logged", False):
+                self._slurm_remaining_unknown_logged = True
+                logger.warning(
+                    "Slurm graceful exit enabled (%s min buffer) but remaining time unknown; "
+                    "will not stop early (export SLURM_JOB_END_TIME in srun.sh).",
+                    mins,
+                )
+            rank0_stop = remaining is not None and remaining <= int(mins * 60)
+
+        if torch.distributed.is_available() and torch.distributed.is_initialized():
+            device = torch.device("cuda", torch.cuda.current_device()) if torch.cuda.is_available() else torch.device("cpu")
+            flag = torch.tensor(1 if rank0_stop else 0, device=device, dtype=torch.int32)
+            torch.distributed.all_reduce(flag, op=torch.distributed.ReduceOp.MAX)
+            rank0_stop = int(flag.item()) > 0
+        if not rank0_stop:
+            return False
+
+        if is_rank0:
+            logger.warning(
+                "Slurm allocation has ~%d s left (threshold %s min); checkpoint at step %s then exit",
+                remaining or 0,
+                mins,
+                self.step_scheduler.step,
+            )
+        if not self.step_scheduler.is_ckpt_step:
+            self.save_checkpoint(
+                epoch,
+                self.step_scheduler.step,
+                log_data.metrics["loss"],
+                val_loss,
+                best_metric_key=self.best_metric_key,
+            )
+        return True
 
     def run_train_validation_loop(self):
         """Training loop with CPU batch cleanup after every optimizer step."""
@@ -478,10 +551,15 @@ class FinetuneRecipeForVLM(_FinetuneRecipeForVLM):
         self.timestamp = time.perf_counter()
 
         pbar = self._make_progress_bar()
+        stop_training = False
         try:
             for epoch in self.step_scheduler.epochs:
+                if stop_training:
+                    break
                 self.step_scheduler.set_epoch(epoch)
                 for _batch_idx, batches in enumerate(self.step_scheduler):
+                    if stop_training:
+                        break
                     try:
                         log_data = self._run_train_optim_step(batches, self.max_grad_norm)
                         self.log_train_metrics(log_data)
@@ -506,6 +584,8 @@ class FinetuneRecipeForVLM(_FinetuneRecipeForVLM):
                                 val_loss,
                                 best_metric_key=self.best_metric_key,
                             )
+                        if self._stop_for_slurm_time_limit(epoch, log_data, val_loss):
+                            stop_training = True
                         self._maybe_collect_garbage()
                     finally:
                         release_grad_accum_batches(batches)
@@ -533,10 +613,19 @@ class FinetuneRecipeForVLM(_FinetuneRecipeForVLM):
         apply_never_grad_param_freeze_patch()
         packing_enabled = sequence_packing_enabled(self.cfg) and packed_sequence_pack_size(self.cfg) > 0
         if packing_enabled:
-            from avlm.training.automodel.training_data_processing.packing import apply_video_sound_packing_patches
+            from avlm.training.automodel.training_data_processing.packing import (
+                apply_hf_vlm_packing_patches,
+                apply_video_sound_packing_patches,
+            )
 
-            apply_video_sound_packing_patches()
-            logger.info("dataloader.use_sequence_packing=true: applied video-sound neat-packing patches.")
+            if recipe_uses_hf_vlm_collate(self.cfg):
+                apply_hf_vlm_packing_patches(_cfg_get(self.cfg, "processor", None))
+                logger.info(
+                    "dataloader.use_sequence_packing=true: applied HF VLM (Qwen) neat-packing patches.",
+                )
+            else:
+                apply_video_sound_packing_patches()
+                logger.info("dataloader.use_sequence_packing=true: applied video-sound neat-packing patches.")
         super().setup()
         # Upstream nemotron_omni logs sound-token shapes at INFO every forward; mute after model build.
         if os.environ.get("AVLM_VERBOSE_OMNI_LOGS", "0") != "1":
@@ -587,9 +676,10 @@ class FinetuneRecipeForVLM(_FinetuneRecipeForVLM):
 
         get_rope_index = getattr(self.model_parts[0], "get_rope_index", None)
         pp_n_microbatches = None
+        _cp_holder = getattr(self, "dist_setup", None) or getattr(self, "mesh_context", None)
         pp_cp_preembed = (
             self.pp_enabled
-            and self.dist_setup.cp_size > 1
+            and getattr(_cp_holder, "cp_size", 1) > 1
             and hasattr(self.model_parts[0], "prepare_model_inputs_for_cp")
         )
         if self.pp_enabled and not pp_cp_preembed:
@@ -602,19 +692,24 @@ class FinetuneRecipeForVLM(_FinetuneRecipeForVLM):
                 _cfg_get(self.cfg, "packed_sequence", None) or dataloader_packed_sequence_cfg(self.cfg)
             )
 
-        dl, processor = finetune_mod.build_dataloader(
+        build_args = (
             self.cfg.validation_dataset,
             self.cfg.validation_dataloader,
             _get_model_name(self.cfg.model),
             self.cfg.get("processor", None),
-            device_mesh=self.device_mesh,
-            seed=self.cfg.get("seed", 42),
-            local_batch_size=self.cfg.get("step_scheduler.local_batch_size", 1),
-            cfg_model=self.cfg.model,
-            cfg_ps=cfg_ps,
-            get_rope_index=get_rope_index,
-            pp_n_microbatches=pp_n_microbatches,
         )
+        build_kwargs = {
+            "device_mesh": self.device_mesh,
+            "seed": self.cfg.get("seed", 42),
+            "local_batch_size": self.cfg.get("step_scheduler.local_batch_size", 1),
+            "cfg_model": self.cfg.model,
+            "cfg_ps": cfg_ps,
+            "get_rope_index": get_rope_index,
+            "pp_n_microbatches": pp_n_microbatches,
+        }
+        if getattr(finetune_mod.build_dataloader, "_avlm_accepts_model", False):
+            build_kwargs["model"] = self.model_parts[0]
+        dl, processor = finetune_mod.build_dataloader(*build_args, **build_kwargs)
         return self._finalize_val_dataloader(dl), processor
 
     @torch.no_grad()
@@ -633,44 +728,59 @@ class FinetuneRecipeForVLM(_FinetuneRecipeForVLM):
             total_tokens = 0
             total_num_label_tokens = 0
             skipped_unsupervised = 0
-            for batch in val_dataloader:
-                batch = {
-                    k: (v.to(self.dist_env.device, non_blocking=True) if isinstance(v, torch.Tensor) else v)
-                    for k, v in batch.items()
-                }
-                labels_tensor = batch.get("labels")
-                if labels_tensor is None:
-                    skipped_unsupervised += 1
-                    continue
-                num_label_tokens = (labels_tensor != -100).sum().item()
-                score_loss = num_label_tokens > 0
-                if not score_loss:
-                    skipped_unsupervised += 1
+            for raw_batch in val_dataloader:
+                batch: dict[str, Any] | None = None
+                labels: Any = None
+                try:
+                    batch = {
+                        k: (v.to(self.dist_env.device, non_blocking=True) if isinstance(v, torch.Tensor) else v)
+                        for k, v in raw_batch.items()
+                    }
+                    labels_tensor = batch.get("labels")
+                    if labels_tensor is None:
+                        skipped_unsupervised += 1
+                        continue
+                    num_label_tokens = (labels_tensor != -100).sum().item()
+                    score_loss = num_label_tokens > 0
+                    if not score_loss:
+                        skipped_unsupervised += 1
 
-                _model = self.model_parts[0]
-                _cp_active = (
-                    self.device_mesh is not None
-                    and "cp" in getattr(self.device_mesh, "mesh_dim_names", ())
-                    and self.device_mesh["cp"].size() > 1
-                    and not self.pp_enabled
-                )
-                if _cp_active and hasattr(_model, "prepare_model_inputs_for_cp"):
-                    mm_kwargs = {k: batch[k] for k in VLM_INPUT_KEYS if batch.get(k) is not None}
-                    with torch.no_grad():
-                        prepared = _model(_pre_embed_only=True, **mm_kwargs)
-                    for k in VLM_INPUT_KEYS:
-                        batch.pop(k, None)
-                    batch.update(prepared)
-
-                train_ctx, batch = make_cp_batch_and_ctx(self.device_mesh, batch)
-                labels = batch.pop("labels")
-                with train_ctx():
-                    batch = filter_forward_kwargs(self.model_parts[0], batch)
-                    if isinstance(self.loss_fn, FusedLinearCrossEntropy):
-                        out = self.model_parts[0](logits_to_keep=1, **batch)
+                    if _ContextParallelSharder is not None:
+                        cp_sharder = _ContextParallelSharder(
+                            self.model_parts[0],
+                            self.device_mesh,
+                            batch,
+                            invoke_pre_embed=not self.pp_enabled,
+                        )
+                        train_ctx, batch = cp_sharder.shard(batch)
                     else:
-                        out = self.model_parts[0](**batch)
-                    if score_loss:
+                        _model = self.model_parts[0]
+                        _cp_active = (
+                            self.device_mesh is not None
+                            and "cp" in getattr(self.device_mesh, "mesh_dim_names", ())
+                            and self.device_mesh["cp"].size() > 1
+                            and not self.pp_enabled
+                        )
+                        if _cp_active and hasattr(_model, "prepare_model_inputs_for_cp"):
+                            mm_kwargs = {k: batch[k] for k in VLM_INPUT_KEYS if batch.get(k) is not None}
+                            with torch.no_grad():
+                                prepared = _model(_pre_embed_only=True, **mm_kwargs)
+                            for k in VLM_INPUT_KEYS:
+                                batch.pop(k, None)
+                            batch.update(prepared)
+
+                        train_ctx, batch = make_cp_batch_and_ctx(self.device_mesh, batch)
+                    labels = batch.pop("labels")
+                    with train_ctx():
+                        batch = filter_forward_kwargs(self.model_parts[0], batch)
+                        if isinstance(self.loss_fn, FusedLinearCrossEntropy):
+                            out = self.model_parts[0](logits_to_keep=1, **batch)
+                        else:
+                            out = self.model_parts[0](**batch)
+                        # Always run calculate_loss on every rank even when num_label_tokens == 0:
+                        # FusedLinearCrossEntropy calls lm_weight.full_tensor(), which is an FSDP
+                        # collective AllGather on DP_SHARD. Skipping it on one rank desynchronizes
+                        # DP_SHARD collectives on the next batch.
                         local_loss = calculate_loss(
                             self.loss_fn,
                             logits=getattr(out, "logits", out),
@@ -679,24 +789,30 @@ class FinetuneRecipeForVLM(_FinetuneRecipeForVLM):
                             hidden_states=out.hidden_states[-1]
                             if getattr(out, "hidden_states", None) is not None
                             else None,
-                            num_label_tokens=num_label_tokens,
+                            num_label_tokens=max(num_label_tokens, 1),
                         )
                         local_loss = self._maybe_add_drafter_loss(
                             out=out,
                             base_loss=local_loss,
                             labels=labels,
                             model=self.model_parts[0],
-                            num_label_tokens=num_label_tokens,
+                            num_label_tokens=max(num_label_tokens, 1),
                         )
-                        total_num_label_tokens += num_label_tokens
-                        total_loss += local_loss.item() * num_label_tokens
-                        total_tokens += num_label_tokens
+                        if score_loss:
+                            total_num_label_tokens += num_label_tokens
+                            total_loss += local_loss.item() * num_label_tokens
+                            total_tokens += num_label_tokens
+                finally:
+                    release_vlm_batch(batch)
+                    release_vlm_batch(raw_batch)
 
         if skipped_unsupervised:
             logger.warning(
                 "Validation ran %d batch(es) without supervised label tokens (forward only, MoE sync)",
                 skipped_unsupervised,
             )
+
+        post_optimizer_cpu_gc()
 
         total_loss = self._dp_allreduce(torch.FloatTensor([total_loss]), include_cp=True).item()
         total_tokens = self._dp_allreduce(torch.LongTensor([total_tokens]), include_cp=True).item()

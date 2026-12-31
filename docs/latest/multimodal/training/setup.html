@@ -9,7 +9,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta content="Sports Intelligence Playbooks" name="project-name" />
-<meta content="1.5.0" name="docs-version" />
+<meta content="1.6.0" name="docs-version" />
 
     <title>Setup &#8212; Sports Intelligence Playbooks</title>
   
@@ -48,7 +48,7 @@
 
 
     <script rel="preload" src="../../_static/modal-table.js"></script>
-    <script src="../../_static/documentation_options.js?v=f8f0f945"></script>
+    <script src="../../_static/documentation_options.js?v=cfbabd6b"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.17.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = '../versions1.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.5.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.6.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -76,7 +76,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="" />
-    <meta name="docbuild:last-update" content="Nov 03, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 30, 2026"/>
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -328,7 +328,7 @@
 <nav class="bd-docs-nav bd-links"
      aria-label="Table of Contents">
   <p class="bd-links__title" role="heading" aria-level="1">Table of Contents</p>
-  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Multimodal Language Models</span></p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Build &amp; Deploy</span></p>
 <ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../data_curation.html">Data Curation</a></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Training</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
@@ -339,6 +339,24 @@
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="../inference/index.html">Inference</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../evaluation.html">Evaluation</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../runtime_optimization/index.html">Runtime Optimization</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../runtime_optimization/quantization.html">Quantization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../runtime_optimization/nvdec.html">GPU Video Preprocessing</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../deployment/index.html">Deployment</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../deployment/vllm.html">vLLM serving</a></li>
+</ul>
+</details></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Examples &amp; Learnings</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../sports/index.html">Reference Sports</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../sports/tennis.html">Tennis</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../sports/basketball.html">Basketball</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="../published_checkpoints.html">Published Checkpoints</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../learnings.html">Learnings</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../learnings/dataset_size_and_boundary_sensitivity.html">Data Size Impact</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../learnings/effective_input_resolution.html">Frame Resolution Impact</a></li>
@@ -347,21 +365,11 @@
 <li class="toctree-l2"><a class="reference internal" href="../learnings/vision_encoder_and_fine_grained_perception.html">Vision Encoder Impact</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../sports/index.html">Reference Sports</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../sports/tennis.html">Tennis</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../sports/basketball.html">Basketball</a></li>
 </ul>
-</details></li>
-<li class="toctree-l1"><a class="reference internal" href="../published_checkpoints.html">Published Checkpoints</a></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../runtime_optimization/index.html">Runtime Optimization</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../runtime_optimization/quantization.html">Quantization</a></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../deployment/index.html">Deployment</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../deployment/vllm.html">vLLM serving</a></li>
-</ul>
-</details></li>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Performance &amp; Support</span></p>
+<ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="../perf_benchmarking.html">Performance</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../model_support_matrix.html">Model Support Matrix</a></li>
 </ul>
 <p aria-level="2" class="caption" role="heading"><span class="caption-text">Reference</span></p>
 <ul class="nav bd-sidenav">
@@ -430,21 +438,33 @@
 <li><p><strong>Entry point:</strong> <code class="code docutils literal notranslate"><span class="pre">avlm/training/</span></code></p></li>
 </ul>
 </section>
-<section id="containers">
-<h2>Containers<a class="headerlink" href="#containers" title="Link to this heading">#</a></h2>
-<p>Use NeMo <strong>26.06</strong> images from NGC. Set <code class="code docutils literal notranslate"><span class="pre">CONTAINER_IMAGE</span></code> in <code class="code docutils literal notranslate"><span class="pre">launch_local.yaml</span></code> to your local enroot/squashfs path (or equivalent).</p>
-<ul class="simple">
-<li><p><strong>Megatron-Bridge (SFT, LoRA, conversion):</strong> <a class="reference external" href="https://catalog.ngc.nvidia.com/orgs/nvidia/containers/nemo/26.06">nemo:26.06</a></p></li>
-<li><p><strong>NeMo AutoModel (SFT, LoRA):</strong> <a class="reference external" href="https://catalog.ngc.nvidia.com/orgs/nvidia/containers/nemo-automodel/26.06">nemo-automodel:26.06</a></p></li>
-</ul>
+<section id="docker-gpu-setup-non-slurm">
+<h2>Docker GPU Setup (non-Slurm)<a class="headerlink" href="#docker-gpu-setup-non-slurm" title="Link to this heading">#</a></h2>
+<p>On Ubuntu, install <a class="reference external" href="https://docs.docker.com/engine/install/ubuntu/">Docker Engine</a> and follow the <a class="reference external" href="https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html">NVIDIA Container Toolkit installation and Docker configuration guide</a>, including its GPU driver prerequisites. On Windows, first <a class="reference external" href="https://learn.microsoft.com/en-us/windows/wsl/install">set up WSL2</a> when using Docker Engine inside Ubuntu on WSL2.</p>
+<p>Before downloading models, verify that Docker can access the GPU:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>ubuntu:24.04<span class="w"> </span>nvidia-smi
+</pre></div>
+</div>
+<p>The output should list your GPU and driver. These Docker setup steps do not apply to managed Slurm/enroot environments.</p>
+</section>
+<section id="container-selection">
+<h2>Container Selection<a class="headerlink" href="#container-selection" title="Link to this heading">#</a></h2>
+<p>Set <code class="code docutils literal notranslate"><span class="pre">CONTAINER_IMAGE</span></code> in <code class="code docutils literal notranslate"><span class="pre">launch_local.yaml</span></code> to the image selected
+for the model and backend.
+See the <a class="reference internal" href="../model_support_matrix.html"><span class="doc">Model Support Matrix</span></a> for the compatible
+container for each model and backend.</p>
 <p>On Slurm clusters with <strong>enroot</strong> (e.g. Pyxis), convert the NGC Docker image once to a <code class="code docutils literal notranslate"><span class="pre">.sqsh</span></code> squashfs file: it starts jobs without a Docker daemon on compute nodes and can live on shared storage for fast, repeatable launches.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># NeMo AutoModel</span>
 enroot<span class="w"> </span>import<span class="w"> </span>-o<span class="w"> </span>nemo-automodel_26_06.sqsh<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>docker://nvcr.io/nvidia/nemo-automodel:26.06
+<span class="w">    </span><span class="s1">'docker://nvcr.io#nvidia/nemo-automodel:26.06.00'</span>
+
+<span class="c1"># NeMo AutoModel for Qwen3.5</span>
+enroot<span class="w"> </span>import<span class="w"> </span>-o<span class="w"> </span>nemo-automodel_26_10.sqsh<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span><span class="s1">'docker://nvcr.io#nvidia/nemo-automodel:26.10.00'</span>
 
 <span class="c1"># NeMo Framework (Megatron-Bridge)</span>
 enroot<span class="w"> </span>import<span class="w"> </span>-o<span class="w"> </span>nemo_26_06_00.sqsh<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>docker://nvcr.io/nvidia/nemo:26.06.00
+<span class="w">    </span><span class="s1">'docker://nvcr.io#nvidia/nemo:26.06.00'</span>
 </pre></div>
 </div>
 <p>Point <code class="code docutils literal notranslate"><span class="pre">CONTAINER_IMAGE</span></code> at the resulting <code class="code docutils literal notranslate"><span class="pre">.sqsh</span></code> path in <code class="code docutils literal notranslate"><span class="pre">launch_local.yaml</span></code>.</p>
@@ -469,8 +489,8 @@ enroot<span class="w"> </span>import<span class="w"> </span>-o<span class="w"> <
 <td><p>Megatron-format checkpoint + Bridge recipes</p></td>
 </tr>
 <tr class="row-odd"><td><p>Container</p></td>
-<td><p><a class="reference external" href="https://catalog.ngc.nvidia.com/orgs/nvidia/containers/nemo-automodel/26.06">nemo-automodel:26.06</a></p></td>
-<td><p><a class="reference external" href="https://catalog.ngc.nvidia.com/orgs/nvidia/containers/nemo/26.06">nemo:26.06</a></p></td>
+<td><p>See <a class="reference internal" href="../model_support_matrix.html"><span class="doc">Model Support Matrix</span></a></p></td>
+<td><p>See <a class="reference internal" href="../model_support_matrix.html"><span class="doc">Model Support Matrix</span></a></p></td>
 </tr>
 <tr class="row-even"><td><p>Full SFT</p></td>
 <td><p><code class="code docutils literal notranslate"><span class="pre">avlm/training/automodel/sft/</span></code></p></td>
@@ -516,14 +536,17 @@ enroot<span class="w"> </span>import<span class="w"> </span>-o<span class="w"> <
 <li><p><strong>AutoModel:</strong> <code class="code docutils literal notranslate"><span class="pre">/opt/Automodel</span></code> in <code class="code docutils literal notranslate"><span class="pre">nemo-automodel:26.06</span></code></p></li>
 <li><p><strong>Megatron-Bridge:</strong> <code class="code docutils literal notranslate"><span class="pre">/opt/Megatron-Bridge</span></code> and <code class="code docutils literal notranslate"><span class="pre">/opt/venv</span></code> in <code class="code docutils literal notranslate"><span class="pre">nemo:26.06</span></code></p></li>
 </ul>
-<p><strong>Bootstrap</strong> clones or updates the upstream GitHub repo on shared storage so you can pin a specific commit, test a newer upstream fix, or share one checkout across jobs. You must set <code class="code docutils literal notranslate"><span class="pre">CACHE_DIR</span></code> in <code class="code docutils literal notranslate"><span class="pre">launch_local.yaml</span></code> before enabling bootstrap: bootstrap has no default clone location, and this path is where the repos are checked out (<code class="code docutils literal notranslate"><span class="pre">${CACHE_DIR}/Automodel</span></code> and <code class="code docutils literal notranslate"><span class="pre">${CACHE_DIR}/Megatron-Bridge</span></code>). Use a shared Lustre path your jobs can read.</p>
-<p>When <code class="code docutils literal notranslate"><span class="pre">AUTOMODEL_GIT_REF</span></code> or <code class="code docutils literal notranslate"><span class="pre">MEGATRON_BRIDGE_GIT_REF</span></code> is unset, bootstrap pins each clone to the commit that matches the code shipped in the <code class="code docutils literal notranslate"><span class="pre">nemo-automodel:26.06</span></code> and <code class="code docutils literal notranslate"><span class="pre">nemo:26.06</span></code> containers, so the Lustre checkout stays aligned with the default image. Set a ref only when you need a different upstream commit.</p>
+<p><strong>Bootstrap</strong> clones or updates the upstream GitHub repo on shared storage so you can pin a specific commit, test a newer upstream fix, or share one checkout across jobs. You must set <code class="code docutils literal notranslate"><span class="pre">CACHE_DIR</span></code> in <code class="code docutils literal notranslate"><span class="pre">launch_local.yaml</span></code> before enabling bootstrap: bootstrap has no default clone location, and this path is where the repos are checked out (<code class="code docutils literal notranslate"><span class="pre">${CACHE_DIR}/Automodel-&lt;revision&gt;</span></code> and <code class="code docutils literal notranslate"><span class="pre">${CACHE_DIR}/Megatron-Bridge</span></code>). Use a shared directory your jobs can read.</p>
+<p>When <code class="code docutils literal notranslate"><span class="pre">AUTOMODEL_GIT_REF</span></code> or <code class="code docutils literal notranslate"><span class="pre">MEGATRON_BRIDGE_GIT_REF</span></code> is unset, bootstrap pins each clone to the commit that matches the code shipped in the <code class="code docutils literal notranslate"><span class="pre">nemo-automodel:26.06</span></code> and <code class="code docutils literal notranslate"><span class="pre">nemo:26.06</span></code> containers, so the checkout stays aligned with the default image. Set a ref only when you need a different upstream commit.</p>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <p>Changing the bootstrap source-code version is at your own risk. Other Git refs and code versions are not tested or verified with these playbooks.</p>
 </div>
 <p class="rubric">NeMo AutoModel</p>
-<p>Clone into <code class="code docutils literal notranslate"><span class="pre">${CACHE_DIR}/Automodel</span></code> (override with <code class="code docutils literal notranslate"><span class="pre">AUTOMODEL_GIT_DIR</span></code>). Bootstrap runs when training starts (<code class="code docutils literal notranslate"><span class="pre">_train_env.sh</span></code> resolves the code root).</p>
+<p>Clone into <code class="code docutils literal notranslate"><span class="pre">${CACHE_DIR}/Automodel-&lt;revision&gt;</span></code> (override with <code class="code docutils literal notranslate"><span class="pre">AUTOMODEL_GIT_DIR</span></code>). Bootstrap runs when training starts (<code class="code docutils literal notranslate"><span class="pre">_train_env.sh</span></code> resolves the code root).
+Different pins use separate checkouts, while concurrent launches of the same pin reuse one checkout under a bootstrap lock (requires <code class="code docutils literal notranslate"><span class="pre">flock</span></code>).
+Existing directories, including explicit overrides, must already match the requested pin and contain a valid AutoModel tree; bootstrap never repins or replaces them.
+The legacy <code class="code docutils literal notranslate"><span class="pre">${CACHE_DIR}/Automodel</span></code> directory is left unchanged. If an override points to a different revision or an incomplete clone, choose a new directory or unset the override.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Optional: AUTOMODEL_GIT_REF=&lt;full 40-character SHA&gt; to override the 26.06 default pin</span>
 <span class="nv">AUTOMODEL_GIT_BOOTSTRAP</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="se">\</span>
 bash<span class="w"> </span>avlm/training/automodel/sft/slurm/interactive/train_interactive.sh
@@ -560,6 +583,12 @@ bash<span class="w"> </span>avlm/training/megatron-bridge/sft/slurm/interactive/
 <li><p><strong>AutoModel:</strong> 1-node interactive smoke (8 GPUs) → <code class="code docutils literal notranslate"><span class="pre">sbatch</span></code> multinode as needed (see <a class="reference internal" href="sft.html"><span class="doc">SFT</span></a>, <a class="reference internal" href="lora.html"><span class="doc">LoRA</span></a>).</p></li>
 <li><p><strong>Megatron-Bridge:</strong> run HF→Meg conversion once → 1-node interactive smoke (8 GPUs) → <code class="code docutils literal notranslate"><span class="pre">sbatch</span></code> multinode as needed (see <a class="reference internal" href="sft.html"><span class="doc">SFT</span></a>, <a class="reference internal" href="lora.html"><span class="doc">LoRA</span></a>).</p></li>
 </ol>
+</section>
+<section id="gpu-video-preprocessing">
+<h2>GPU Video Preprocessing<a class="headerlink" href="#gpu-video-preprocessing" title="Link to this heading">#</a></h2>
+<p>AutoModel and Megatron-Bridge support GPU video decoding with NVDEC.
+The model’s processor determines how frames are resized and normalized.
+See <a class="reference internal" href="../runtime_optimization/nvdec.html"><span class="doc">GPU Video Preprocessing</span></a> for configuration and memory considerations.</p>
 </section>
 </section>
 
@@ -613,13 +642,15 @@ bash<span class="w"> </span>avlm/training/megatron-bridge/sft/slurm/interactive/
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#code-repo">Code Repo</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#containers">Containers</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#docker-gpu-setup-non-slurm">Docker GPU Setup (non-Slurm)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#container-selection">Container Selection</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#two-stacks-pick-one">Two Stacks (Pick One)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#shared-layout-both-stacks">Shared Layout (Both Stacks)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#repo-bootstrap-optional">Repo Bootstrap (Optional)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#megatron-bridge-only">Megatron-Bridge Only</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#interactive-vs-sbatch-slurm">Interactive vs. Sbatch (Slurm)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#typical-workflow">Typical Workflow</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gpu-video-preprocessing">GPU Video Preprocessing</a></li>
 </ul>
   </nav></div>
 
@@ -709,7 +740,7 @@ bash<span class="w"> </span>avlm/training/megatron-bridge/sft/slurm/interactive/
 </div>
       
         <div class="footer-item"><p class="last-updated">
-  Last updated on Nov 03, 2026.
+  Last updated on Dec 30, 2026.
   <br/>
 </p></div>
       

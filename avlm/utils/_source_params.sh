@@ -134,6 +134,22 @@ training_require_config_path() {
   fi
 }
 
+# After launch YAML reload: CONFIG_YAML_REL CLI override must not lose to launch CONFIG_YAML bashrc.
+training_reconcile_config_yaml_after_cli_overrides() {
+  local _repo="${REPO_ROOT:-}" _rel
+  [[ -n "${_AVLM_CLI_OVERRIDES[CONFIG_YAML_REL]+x}" ]] || return 0
+  [[ -n "${_AVLM_CLI_OVERRIDES[CONFIG_YAML]+x}" ]] && return 0
+  unset CONFIG_YAML 2>/dev/null || true
+  unset '_AVLM_BASHRC_FALLBACK[CONFIG_YAML]' 2>/dev/null || true
+  _rel="${_AVLM_CLI_OVERRIDES[CONFIG_YAML_REL]}"
+  [[ -n "${_repo}" && -n "${_rel}" ]] || return 0
+  if [[ "${_rel}" == /* ]]; then
+    export CONFIG_YAML="${_rel}"
+  else
+    export CONFIG_YAML="${_repo}/${_rel}"
+  fi
+}
+
 training_normalize_bool() {
   local key="${1:?boolean variable name required}"
   local value="${!key:-}"
@@ -208,7 +224,7 @@ SBATCH_CLI_OVERRIDE_KEYS=(
   OUTPUT_BASE LOGS_DIR GLOBAL_BATCH_SIZE DISPATCHER VAL_SAMPLE_RATIO VAL_MAX_PACKS GC_EVERY_STEPS
   CKPT_EVERY_STEPS VAL_EVERY_STEPS WANDB_NAME WANDB_MODE
   AVLM_HF_RESIZE
-  USE_SEQUENCE_PACKING COLLATE_MAX_LENGTH MAX_VIDEO_FRAMES CLUSTER_PARAMS
+  USE_SEQUENCE_PACKING COLLATE_MAX_LENGTH MAX_VIDEO_FRAMES DATALOADER_NUM_WORKERS CLUSTER_PARAMS
   RECOMPUTE_GRANULARITY RECOMPUTE_METHOD RECOMPUTE_NUM_LAYERS RECOMPUTE_MODULES
   FINE_GRAINED_ACTIVATION_OFFLOADING OFFLOAD_MODULES
   OPTIMIZER_CPU_OFFLOAD OPTIMIZER_OFFLOAD_FRACTION OVERLAP_CPU_OPTIMIZER_D2H_H2D USE_PRECISION_AWARE_OPTIMIZER
@@ -240,7 +256,7 @@ GENERIC_CLI_OVERRIDE_KEYS=(
 # Keys loaded from NeMo recipe YAML that may be overridden from the CLI.
 RECIPE_CLI_OVERRIDE_KEYS=(
   GLOBAL_BATCH_SIZE DISPATCHER PACK_SIZE SEQ_LENGTH GC_EVERY_STEPS CKPT_EVERY_STEPS VAL_EVERY_STEPS
-  VAL_SAMPLE_RATIO WANDB_MODE USE_SEQUENCE_PACKING COLLATE_MAX_LENGTH MAX_VIDEO_FRAMES
+  VAL_SAMPLE_RATIO WANDB_MODE USE_SEQUENCE_PACKING COLLATE_MAX_LENGTH MAX_VIDEO_FRAMES DATALOADER_NUM_WORKERS
   INFERENCE_VALIDATION_ENABLED INFERENCE_VALIDATION_EVERY_STEPS INFERENCE_VALIDATION_INFERENCE_CONFIG
   INFERENCE_VALIDATION_DATA_PATH INFERENCE_VALIDATION_MAX_SAMPLES INFERENCE_VALIDATION_MAX_SAMPLES_SEED
   INFERENCE_VALIDATION_NUM_NODES
@@ -596,6 +612,7 @@ inference_validation_start_sbatch_watcher() {
 
 # Derive cache env from CACHE_DIR (cluster_params sets CACHE_DIR only).
 #   HF_HOME=${CACHE_DIR}/huggingface  XDG_CACHE_HOME=${CACHE_DIR}  TRITON_CACHE_DIR=${CACHE_DIR}/triton
+#   TMPDIR→short symlink to ${CACHE_DIR}/tmp (AF_UNIX ~108B limit)  TORCHINDUCTOR_CACHE_DIR=${CACHE_DIR}/torchinductor
 setup_cache_dir_env() {
   local root="${CACHE_DIR:-${CORD_LUSTRE_CACHE:-}}"
   if [[ -z "${root}" ]]; then
@@ -606,7 +623,20 @@ setup_cache_dir_env() {
   export HF_HOME="${HF_HOME:-${root}/huggingface}"
   export XDG_CACHE_HOME="${XDG_CACHE_HOME:-${root}}"
   export TRITON_CACHE_DIR="${TRITON_CACHE_DIR:-${root}/triton}"
-  mkdir -p "${HF_HOME}" "${TRITON_CACHE_DIR}"
+  export TORCHINDUCTOR_CACHE_DIR="${TORCHINDUCTOR_CACHE_DIR:-${root}/torchinductor}"
+  local cache_tmp="${root}/tmp"
+  mkdir -p "${HF_HOME}" "${TRITON_CACHE_DIR}" "${TORCHINDUCTOR_CACHE_DIR}" "${cache_tmp}"
+  if [[ "${TRAIN_KEEP_CLUSTER_TMPDIR:-0}" != "1" ]]; then
+    local short_parent="/tmp/${USER:-u$$}"
+    local short_tmp="${short_parent}/avlm-cache-tmp-${SLURM_JOB_ID:-$$}"
+    mkdir -p "${short_parent}"
+    chmod 700 "${short_parent}" 2>/dev/null || true
+    ln -sfn "${cache_tmp}" "${short_tmp}"
+    export TMPDIR="${short_tmp}"
+    export TEMP="${TMPDIR}"
+    export TMP="${TMPDIR}"
+  fi
+  echo "info: cache TMPDIR=${TMPDIR:-<cluster>} → ${cache_tmp} TORCHINDUCTOR_CACHE_DIR=${TORCHINDUCTOR_CACHE_DIR} TRITON_CACHE_DIR=${TRITON_CACHE_DIR}" >&2
 }
 
 # Install lustre deep_ep wheel when recipe uses dispatcher: deepep (A100 needs pre-Hopper sm_80).
@@ -700,6 +730,21 @@ automodel_ensure_ffmpeg_on_path() {
   done
 }
 
+_automodel_nvdec_spec() {
+  local _py="$1" _config="$2"
+  if [[ -n "${_config}" ]] && "${_py}" - "${_config}" <<'PY'
+import sys
+import yaml
+
+with open(sys.argv[1]) as stream:
+    config = yaml.safe_load(stream)
+raise SystemExit(0 if config.get("video_decode") == "nvdec" else 1)
+PY
+  then
+    awk '!/^#/ && NF {print $0 ":PyNvVideoCodec"}' "${_AVLM_UTILS_DIR}/requirements-nvdec.txt"
+  fi
+}
+
 ensure_vlm_training_deps() {
   if [[ "${SKIP_VLM_TRAINING_DEPS:-${SKIP_DECORD_INSTALL:-${SKIP_DECORD_INSTALL_ON_LAUNCH:-0}}}" == "1" ]]; then
     echo "[vlm-deps] skip (SKIP_VLM_TRAINING_DEPS)" >&2
@@ -725,13 +770,24 @@ ensure_vlm_training_deps() {
   _target="$(automodel_container_extra_pkgs_dir)"
   _decord_pkg="$(avlm_decord_pip_pkg_unpinned)"
 
+  # `hf auth login` can upgrade /opt/venv huggingface_hub to 2.x; nemo-automodel 26.06 transformers needs hub<2.
+  if ! PYTHONPATH="${_target}:${PYTHONPATH:-}" "${_py}" -c "import huggingface_hub; exit(0 if int(huggingface_hub.__version__.split('.')[0]) < 2 else 1)" 2>/dev/null; then
+    echo "[vlm-deps] huggingface_hub>=2 incompatible with container transformers; installing >=1.5.0,<2.0 → ${_target}" >&2
+    "${_py}" -m pip install --no-cache-dir --no-deps --target "${_target}" "huggingface-hub>=1.5.0,<2.0" || {
+      echo "[vlm-deps] error: huggingface-hub pin install failed" >&2
+      return 1
+    }
+  fi
+
   for _spec in \
     "${_decord_pkg}:$(avlm_decord_import_module)" \
     "imageio-ffmpeg:imageio_ffmpeg" \
     "librosa==0.11.0:librosa" \
     "audioread:audioread" \
     "pooch:pooch" \
-    "lazy-loader:lazy_loader"; do
+    "lazy-loader:lazy_loader" \
+    "$(_automodel_nvdec_spec "${_py}" "${CONFIG_YAML:-}")"; do
+    [[ -n "${_spec}" ]] || continue
     _pkg="${_spec%%:*}"
     _mod="${_spec##*:}"
     if PYTHONPATH="${_target}:${PYTHONPATH:-}" "${_py}" -c "import ${_mod}" 2>/dev/null; then
@@ -764,14 +820,133 @@ ensure_vlm_training_deps() {
 
   automodel_ensure_ffmpeg_on_path
   echo "[vlm-deps] ok: container python + extra deps (decord, imageio_ffmpeg, librosa) in ${_target}" >&2
+
+  if [[ "${AUTOMODEL_SUPER_VL_DEPS:-0}" == "1" ]]; then
+    local _svl_target="${CACHE_DIR}/automodel_super_vl_pkgs"
+    mkdir -p "${_svl_target}"
+    case ":${PYTHONPATH:-}:" in
+      *":${_svl_target}:"*) ;;
+      *) export PYTHONPATH="${_svl_target}${PYTHONPATH:+:${PYTHONPATH}}" ;;
+    esac
+    if ! PYTHONPATH="${_svl_target}:${PYTHONPATH:-}" "${_py}" -c "from megatron_fsdp import MixedPrecisionPolicy" 2>/dev/null; then
+      echo "[vlm-deps] installing Super-VL megatron-fsdp==0.5.0 → ${_svl_target}" >&2
+      "${_py}" -m pip install --no-cache-dir --no-deps --target "${_svl_target}" --upgrade \
+        "git+https://github.com/yuhezhang-ai/Megatron-LM.git@455389c480af6b3acdca74c7830c68b3274eb083#subdirectory=megatron/core/distributed/fsdp/src" || {
+        echo "[vlm-deps] error: megatron-fsdp==0.5.0 install failed" >&2
+        return 1
+      }
+    else
+      echo "[vlm-deps] Super-VL megatron_fsdp.MixedPrecisionPolicy ok" >&2
+    fi
+    if ! PYTHONPATH="${_svl_target}:${PYTHONPATH:-}" "${_py}" -c "from cudnn import DSA" 2>/dev/null; then
+      echo "[vlm-deps] installing Super-VL nvidia-cudnn-frontend>=1.27.0 → ${_svl_target}" >&2
+      "${_py}" -m pip install --no-cache-dir --no-deps --target "${_svl_target}" --upgrade \
+        "nvidia-cudnn-frontend>=1.27.0" || {
+        echo "[vlm-deps] error: nvidia-cudnn-frontend>=1.27.0 install failed" >&2
+        return 1
+      }
+    else
+      echo "[vlm-deps] Super-VL cudnn.DSA ok" >&2
+    fi
+  fi
 }
 
 # nemo_automodel ships in nemo-automodel_26_06+ at /opt/Automodel.
 # Default: resolve_automodel_code_root → AUTOMODEL_CODE_ROOT=/opt/Automodel.
-# Legacy git checkout (opt-in): AUTOMODEL_GIT_BOOTSTRAP=1 → ${CACHE_DIR}/Automodel.
-# Pin matches nemo-automodel:26.06 (/opt/Automodel, nemo_automodel 0.5.0+d02f49cb).
+# Legacy git checkout (opt-in or per-model): AUTOMODEL_GIT_BOOTSTRAP=1 → ${CACHE_DIR}/Automodel*.
+# Hardcoded Automodel commit pins per base VLM (resolved from recipe model.pretrained_model_name_or_path).
 _AUTOMODEL_GIT_URL="https://github.com/NVIDIA-NeMo/Automodel.git"
-_AUTOMODEL_GIT_REF="d02f49cb314554715aabb97e8dba6599c9f6e9e0"
+_AUTOMODEL_NANO_OMNI_GIT_REF="d02f49cb314554715aabb97e8dba6599c9f6e9e0"  # tag: v0.5.0 (nemo-automodel:26.06 container)
+_AUTOMODEL_SUPER_VL_GIT_REF="93c666c33db126b33d995d2754f07239951822e0"   # Super-VL + native RADIO video support (compatible with 26.06 huggingface_hub)
+_AUTOMODEL_QWEN35_COMPAT_GIT_REF="93c666c33db126b33d995d2754f07239951822e0" # Qwen3.5 support compatible with 26.06 transformers
+_AUTOMODEL_QWEN35_GIT_REF="307cd4d42c422f17501f403fbddb1d823aba3d24"    # Qwen3.5 packed TE attention support (PR #4303)
+_AUTOMODEL_GIT_REF="${_AUTOMODEL_NANO_OMNI_GIT_REF}"
+
+# Check whether a model path or Hugging Face repo ID is already fully cached on disk.
+_automodel_is_hf_model_cached() {
+  local model_id="${1:-}"
+  [[ -n "${model_id}" ]] || return 1
+  if [[ -d "${model_id}" ]]; then
+    [[ -f "${model_id}/config.json" ]] && return 0
+    return 1
+  fi
+  local hub_dir="${HF_HUB_CACHE:-${HF_HOME:-${CACHE_DIR:-}/huggingface}/hub}"
+  local repo_dir="${hub_dir}/models--${model_id//\//--}"
+  [[ -d "${repo_dir}/snapshots" ]] || return 1
+  # If any incomplete blob download exists, treat cache as incomplete so HF can resume.
+  if compgen -G "${repo_dir}/blobs/*.incomplete" >/dev/null 2>&1; then
+    return 1
+  fi
+  local snap
+  for snap in "${repo_dir}/snapshots"/*; do
+    [[ -d "${snap}" && -f "${snap}/config.json" ]] || continue
+    if compgen -G "${snap}/*.safetensors" >/dev/null 2>&1 || compgen -G "${snap}/*.bin" >/dev/null 2>&1; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Read base model name from training recipe YAML and set the hardcoded Automodel commit pin
+# (and auto-detect HF_HUB_OFFLINE from cache) right before training continues.
+automodel_configure_from_recipe_model() {
+  local recipe_yaml="${1:-${CONFIG_YAML:-}}"
+  [[ -n "${recipe_yaml}" && -f "${recipe_yaml}" ]] || return 0
+
+  local _py=/opt/venv/bin/python3
+  [[ -x "${_py}" ]] || _py=$(command -v python3)
+  local _exports _base_model="" _proc_model=""
+  _exports="$("${_py}" "${_AVLM_UTILS_DIR}/_load_params_yaml.py" "${recipe_yaml}" \
+    _base_model=model.pretrained_model_name_or_path \
+    _proc_model=processor.pretrained_model_name_or_path 2>/dev/null || true)"
+  eval "${_exports}"
+  [[ -n "${_base_model}" ]] || _base_model="${_proc_model}"
+  [[ -n "${_base_model}" ]] || return 0
+  unset AUTOMODEL_SUPER_VL_DEPS
+
+  if [[ -z "${HF_HUB_OFFLINE:-}" ]]; then
+    if _automodel_is_hf_model_cached "${_base_model}"; then
+      export HF_HUB_OFFLINE=1
+      echo "info: model '${_base_model}' found in local cache → HF_HUB_OFFLINE=1" >&2
+    else
+      export HF_HUB_OFFLINE=0
+      echo "info: model '${_base_model}' not found in local cache → HF_HUB_OFFLINE=0 (will download)" >&2
+    fi
+  fi
+
+  case "${_base_model}" in
+    "nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16")
+      export AUTOMODEL_GIT_REF="${_AUTOMODEL_SUPER_VL_GIT_REF}"
+      export AUTOMODEL_GIT_BOOTSTRAP=1
+      export AUTOMODEL_SUPER_VL_DEPS=1
+      echo "info: recipe model '${_base_model}' → Automodel commit pin ${AUTOMODEL_GIT_REF}" >&2
+      ;;
+    "Qwen/Qwen3.5-4B"|"Qwen/Qwen3.5-9B")
+      if "${_py}" -c "from transformers.utils.hub import resolve_revision" >/dev/null 2>&1; then
+        export AUTOMODEL_GIT_REF="${_AUTOMODEL_QWEN35_GIT_REF}"
+      else
+        export AUTOMODEL_GIT_REF="${_AUTOMODEL_QWEN35_COMPAT_GIT_REF}"
+      fi
+      export AUTOMODEL_GIT_BOOTSTRAP=1
+      echo "info: recipe model '${_base_model}' → Automodel commit pin ${AUTOMODEL_GIT_REF} (Qwen3.5 VLM)" >&2
+      ;;
+    "nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16")
+      export AUTOMODEL_GIT_REF="${_AUTOMODEL_NANO_OMNI_GIT_REF}"
+      export AUTOMODEL_GIT_BOOTSTRAP="${AUTOMODEL_GIT_BOOTSTRAP:-0}"
+      if [[ -n "${CACHE_DIR:-}" && -n "${PYTHONPATH:-}" ]]; then
+        PYTHONPATH=":${PYTHONPATH}:"
+        PYTHONPATH="${PYTHONPATH//:${CACHE_DIR}\/automodel_super_vl_pkgs:/:}"
+        PYTHONPATH="${PYTHONPATH#:}"
+        export PYTHONPATH="${PYTHONPATH%:}"
+      fi
+      echo "info: recipe model '${_base_model}' → container Automodel (${AUTOMODEL_CONTAINER_ROOT:-/opt/Automodel})" >&2
+      ;;
+    *)
+      echo "error: unsupported base model '${_base_model}' in ${recipe_yaml}; add its exact name and commit pin in automodel_configure_from_recipe_model()" >&2
+      return 1
+      ;;
+  esac
+}
 
 _automodel_nemo_tree_ok() {
   local root="$1"
@@ -781,27 +956,27 @@ _automodel_nemo_tree_ok() {
 }
 
 resolve_automodel_code_root() {
+  automodel_configure_from_recipe_model "${1:-${CONFIG_YAML:-}}" || return 1
   if [[ "${AUTOMODEL_GIT_BOOTSTRAP:-0}" == "1" ]]; then
-    bootstrap_automodel_git_checkout
-    return $?
-  fi
-
-  local root="${AUTOMODEL_CODE_ROOT:-${AUTOMODEL_CONTAINER_ROOT:-/opt/Automodel}}"
-  if ! _automodel_nemo_tree_ok "${root}"; then
-    cat >&2 <<EOF
+    bootstrap_automodel_git_checkout || return 1
+  else
+    local root="${AUTOMODEL_CODE_ROOT:-${AUTOMODEL_CONTAINER_ROOT:-/opt/Automodel}}"
+    if ! _automodel_nemo_tree_ok "${root}"; then
+      cat >&2 <<EOF
 error: nemo_automodel not found at ${root}.
 
 Use nemo-automodel_26_06+ (Nemotron Omni at /opt/Automodel).
 Legacy git checkout: AUTOMODEL_GIT_BOOTSTRAP=1 (requires CACHE_DIR and network).
 EOF
-    return 1
+      return 1
+    fi
+    export AUTOMODEL_CODE_ROOT="$(cd -- "${root}" && pwd)"
+    echo "info: nemo_automodel from ${AUTOMODEL_CODE_ROOT}" >&2
   fi
-  export AUTOMODEL_CODE_ROOT="$(cd -- "${root}" && pwd)"
-  echo "info: nemo_automodel from ${AUTOMODEL_CODE_ROOT}" >&2
 }
 
 bootstrap_automodel_git_checkout() {
-  local dir="${AUTOMODEL_GIT_DIR:-${CACHE_DIR}/Automodel}"
+  local dir
 
   _automodel_is_commit_sha() {
     [[ "${1:-}" =~ ^[0-9a-fA-F]{7,40}$ ]]
@@ -812,15 +987,6 @@ bootstrap_automodel_git_checkout() {
     _automodel_nemo_tree_ok "${root}" || return 1
     [[ -d "${root}/.git" ]] || return 1
     return 0
-  }
-
-  _automodel_clear_stale_git_locks() {
-    local git_dir="$1/.git"
-    [[ -d "${git_dir}" ]] || return 0
-    local f
-    for f in shallow.lock index.lock HEAD.lock config.lock; do
-      [[ -f "${git_dir}/${f}" ]] && rm -f "${git_dir}/${f}"
-    done
   }
 
   _automodel_head_matches_ref() {
@@ -849,6 +1015,9 @@ bootstrap_automodel_git_checkout() {
       fi
       return 1
     fi
+    if [[ "${ref}" == refs/* ]]; then
+      git -C "${root}" update-ref "${ref}" FETCH_HEAD || return 1
+    fi
     if ! git -C "${root}" reset --hard FETCH_HEAD; then
       echo "error: Automodel git reset failed in ${root}" >&2
       return 1
@@ -856,7 +1025,6 @@ bootstrap_automodel_git_checkout() {
   }
 
   _automodel_clone_ref() {
-    rm -rf "${dir}"
     if _automodel_is_commit_sha "${ref}"; then
       git init "${dir}" || return 1
       git -C "${dir}" remote add origin "${url}" || return 1
@@ -874,20 +1042,32 @@ bootstrap_automodel_git_checkout() {
       echo "info: Automodel checkout already at ${ref} ($(git -C "${dir}" rev-parse --short HEAD)); skipping fetch" >&2
       return 0
     fi
-    _automodel_clear_stale_git_locks "${dir}"
-    if [[ -d "${dir}/.git" ]]; then
-      _automodel_fetch_ref "${dir}" || return 1
-    else
-      _automodel_clone_ref || return 1
+    # A running job may still import from this directory after bootstrap unlocks.
+    # Never repin or replace an existing checkout, including explicit overrides.
+    if [[ -e "${dir}" || -L "${dir}" ]]; then
+      echo "error: refusing to change existing Automodel checkout ${dir}; expected ${ref}. Unset AUTOMODEL_GIT_DIR or choose a new directory for this revision." >&2
+      return 1
     fi
-    _automodel_verify_git_tree "${dir}"
+    # Publish only a validated checkout; interrupted clones cannot block retries.
+    local target="${dir}"
+    while [[ "${target}" == */ ]]; do target="${target%/}"; done
+    local dir
+    mkdir -p -- "$(dirname -- "${target}")" || return 1
+    dir="$(mktemp -d "${target}.tmp.XXXXXX")" || return 1
+    if ! _automodel_clone_ref || ! _automodel_verify_git_tree "${dir}" || ! _automodel_head_matches_ref "${dir}" "${ref}" || ! mv -T -- "${dir}" "${target}"; then
+      rm -rf "${dir}"
+      return 1
+    fi
   }
 
   : "${CACHE_DIR:?CACHE_DIR must be set before Automodel git bootstrap}"
 
-  dir="${AUTOMODEL_GIT_DIR:-${CACHE_DIR}/Automodel}"
   local url="${_AUTOMODEL_GIT_URL}"
   local ref="${AUTOMODEL_GIT_REF:-${_AUTOMODEL_GIT_REF}}"
+  # Escape path separators and the escape marker without changing SHA paths.
+  local ref_key="${ref//\%/%25}"
+  ref_key="${ref_key//\//%2F}"
+  dir="${AUTOMODEL_GIT_DIR:-${CACHE_DIR}/Automodel-${ref_key}}"
   local lockfile="${CACHE_DIR}/.automodel_bootstrap.lock"
   local _bootstrap_rc=0
 
@@ -904,11 +1084,11 @@ bootstrap_automodel_git_checkout() {
       _automodel_sync
     ) 200>"${lockfile}" || _bootstrap_rc=$?
   else
-    echo "warn: flock not found; Automodel bootstrap may race on multi-node jobs" >&2
-    _automodel_sync || _bootstrap_rc=$?
+    echo "error: flock is required for concurrent Automodel git bootstrap" >&2
+    return 1
   fi
 
-  if ((_bootstrap_rc != 0)) || ! _automodel_verify_git_tree "${dir}"; then
+  if ((_bootstrap_rc != 0)) || ! _automodel_verify_git_tree "${dir}" || ! _automodel_head_matches_ref "${dir}" "${ref}"; then
     cat >&2 <<EOF
 error: Automodel git bootstrap failed (${dir}).
 
@@ -1184,7 +1364,9 @@ ensure_inference_vlm_deps() {
     "librosa==0.11.0:librosa" \
     "audioread:audioread" \
     "pooch:pooch" \
-    "lazy-loader:lazy_loader"; do
+    "lazy-loader:lazy_loader" \
+    "$(_automodel_nvdec_spec "${_py}" "${INFERENCE_CONFIG:-}")"; do
+    [[ -n "${_spec}" ]] || continue
     _pkg="${_spec%%:*}"
     _mod="${_spec##*:}"
     if PYTHONPATH="${_target}:${PYTHONPATH:-}" "${_py}" -c "import ${_mod}" 2>/dev/null; then

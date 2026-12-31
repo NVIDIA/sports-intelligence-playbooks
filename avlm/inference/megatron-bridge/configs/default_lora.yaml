@@ -29,5 +29,6 @@ expert_model_parallel_size: 1
 expert_tensor_parallel_size: 1
 
 max_new_tokens: 256
+video_decode: decord  # decord (CPU) or nvdec (GPU).
 video_fps: 2.0
 max_video_frames: 128

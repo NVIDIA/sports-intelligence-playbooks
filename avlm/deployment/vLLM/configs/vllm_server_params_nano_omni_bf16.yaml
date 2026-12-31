@@ -1,16 +1,16 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 #
-# BF16 tennis / baseline. Swap model_path; MODEL_PATH env overrides YAML.
+# BF16 reasoning base / baseline. Swap model_path; MODEL_PATH env overrides YAML.
 #
-#   SERVE_CONFIG=avlm/deployment/vLLM/configs/vllm_server_params_bf16.yaml \
+#   SERVE_CONFIG=avlm/deployment/vLLM/configs/vllm_server_params_nano_omni_bf16.yaml \
 #     bash avlm/deployment/vLLM/vllm_server.sh start
 # Client: VLLM_CHAT_MODEL=nemotron_3_nano_omni_bf16
 
-# model_path: nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16
+model_path: nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16
 # Hub published tennis SFT
 # model_path: nvidia/NVIDIA-NemotronLabs-AI-for-Media-Sports-Tennis
-model_path: ${REPO_ROOT}/model_checkpoints/automodel/sft/checkpoints_n8_tp1_pp1_ep8/epoch_1_step_2599/model/consolidated
+# model_path: ${REPO_ROOT}/model_checkpoints/automodel/sft/checkpoints_n8_tp1_pp1_ep8/epoch_1_step_2599/model/consolidated
 
 cache_dir: ${REPO_ROOT}/.cache
 
@@ -29,7 +29,10 @@ vllm_kv_cache_memory: 8589934592
 
 num_frames: 128
 fps: 2
-video_backend: hub_checkpoint
+video_decode: decord  # Raw RGB; auto permits OpenCV fallback; nvdec uses GPU decoding.
+# Reuse a repeated video: skip a second decode, then reuse its features and prompt prefix.
+# false decodes every request and disables prefix caching and the multimodal processor cache.
+enable_media_cache: true
 video_pruning_rate: 0.0
 
 vllm_dtype: bfloat16

@@ -41,9 +41,10 @@ Usage:
     python prepare_training_data_pipeline.py --offline
     python prepare_training_data_pipeline.py --keep
     python prepare_training_data_pipeline.py --question-types-config configs/generation/question_types.json
-    python prepare_training_data_pipeline.py --mode categorical --offline
+    python prepare_training_data_pipeline.py --mode categorical --video-root "" --offline
     python prepare_training_data_pipeline.py \\
         --mode categorical \\
+        --video-root /path/to/videos \\
         --input-dir aggregated_data_complete \\
         --output-dir ../../data/categorical_data_v2 \\
         --max-workers 8
@@ -200,6 +201,8 @@ def stage_generate_categorical(
     api_rate_limit: float = 0.01,
     video_root: str | None = None,
 ) -> None:
+    if video_root is None:
+        raise ValueError('Set video_root to the clip directory, or "" to skip file validation.')
     from generate_categorical_mcq_qa import CategoricalMCQGenerator
 
     print("\n" + "=" * 70)
@@ -357,8 +360,8 @@ def main() -> None:
         "--video-root",
         default=None,
         help=(
-            "Directory used to resolve relative point clip paths. Points whose "
-            "clips are missing/empty are skipped. Pass empty string to disable."
+            "Required in categorical mode: directory used to resolve point clip paths. "
+            "Missing/empty clips are skipped. Pass \"\" to skip file validation."
         ),
     )
     parser.add_argument(
@@ -417,6 +420,9 @@ def main() -> None:
         ),
     )
     args = parser.parse_args()
+
+    if args.mode == "categorical" and args.video_root is None:
+        parser.error('--video-root is required in categorical mode; pass "" to skip file validation')
 
     input_dir = os.path.abspath(args.input_dir or DEFAULT_INPUT_DIR)
     if args.llm_model:
@@ -502,7 +508,7 @@ def main() -> None:
         return
 
     # --- Categorical: three named stage directories ---
-    video_root = args.video_root or None
+    video_root = args.video_root
     print("\nCategorical output layout:")
     print(f"  root:         {output_root}")
     print(f"  generated:    {generated_dir}")

@@ -36,21 +36,14 @@ source "${_AVLM_UTILS_DIR}/_source_params.sh"
 training_require_config_path
 resolve_avlm_repo_roots_from_mode_dir "${_TRAIN_SCRIPT_DIR}"
 
-if [[ "${TRAIN_KEEP_CLUSTER_TMPDIR:-0}" != "1" ]]; then
-  export TMPDIR=/tmp TEMP=/tmp TMP=/tmp
-fi
+# TMPDIR: short symlink to ${CACHE_DIR}/tmp; Inductor/Triton/HF under CACHE_DIR unless TRAIN_KEEP_CLUSTER_TMPDIR=1.
 
 # Runtime policy (hardcoded; override on CLI if needed — not in cluster_params).
-export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-1}"
 export PYTORCH_ALLOC_CONF="${PYTORCH_ALLOC_CONF:-expandable_segments:True}"
 export TOKENIZERS_PARALLELISM="${TOKENIZERS_PARALLELISM:-false}"
 export TRITON_DISABLE_AUTOTUNE="${TRITON_DISABLE_AUTOTUNE:-1}"
 
 setup_cache_dir_env
-resolve_automodel_code_root || {
-  echo "error: Automodel resolve failed; use nemo-automodel_26_06+ or set AUTOMODEL_CODE_ROOT" >&2
-  exit 1
-}
 
 AUTOMODEL_CONTAINER_ROOT="${AUTOMODEL_CONTAINER_ROOT:-/opt/Automodel}"
 [[ -d "${AUTOMODEL_CONTAINER_ROOT}" ]] || {
@@ -102,6 +95,12 @@ fi
 
 CONFIG_YAML="$(cd -- "$(dirname "${CONFIG_YAML}")" && pwd)/$(basename "${CONFIG_YAML}")"
 export CONFIG_YAML
+
+resolve_automodel_code_root "${CONFIG_YAML}" || {
+  echo "error: Automodel resolve failed; use nemo-automodel_26_06+ or set AUTOMODEL_CODE_ROOT" >&2
+  exit 1
+}
+export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-1}"
 
 _NEMO_CODE_ROOT="${AUTOMODEL_CODE_ROOT}"
 export PYTHONPATH="${_SPORTS_INTEL_ROOT}:${_NEMO_CODE_ROOT}${PYTHONPATH:+:$PYTHONPATH}"

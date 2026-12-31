@@ -7,9 +7,29 @@ model first: for full-parameter SFT see the
 fine-tuning see the [AutoModel LoRA guide](../training/automodel/lora/LORA_GUIDE.MD) or
 [Megatron-Bridge LoRA guide](../training/megatron-bridge/lora/LORA_GUIDE.MD).
 
+See the [Model Support Matrix](https://nvidia.github.io/sports-intelligence-playbooks/latest/multimodal/model_support_matrix.html)
+for models supported by each inference backend.
+
 Run all commands from the **repo root**.
 
 ## Setup
+
+### Compatible Container
+
+Use the container version listed for the model and backend. For trained
+checkpoints, use the same container family and version as training.
+
+| Model | Backend | Compatible container |
+|-------|---------|----------------------|
+| Nemotron-3-Nano-Omni-30B-A3B | AutoModel | `nemo-automodel:26.06.00` |
+| Nemotron-3-Nano-Omni-30B-A3B | Megatron-Bridge | `nemo:26.06.00` |
+| NVIDIA-Nemotron-3.5-Super-VL-120B-A12B | AutoModel | `nemo-automodel:26.06.00` |
+| Qwen3.5-4B | AutoModel | `nemo-automodel:26.10.00` |
+| Qwen3.5-9B | AutoModel | `nemo-automodel:26.10.00` |
+
+The Qwen inference configs rely on the processor behavior provided by the 26.10
+container. Qwen inference is not supported with the 26.06 container in these
+playbooks.
 
 Copy and edit the launch template for each backend you use:
 
@@ -54,6 +74,8 @@ Copy the template to `default_*_local.yaml`, then update:
 - `adapter_path` — trained adapter checkpoint for LoRA inference
 - `inference_name` — output directory name
 
+For GPU video decoding with either backend, see the [NVDEC guide](https://nvidia.github.io/sports-intelligence-playbooks/latest/multimodal/runtime_optimization/nvdec.html#enable-in-automodel-and-megatron-bridge-inference).
+
 Runtime overrides can be passed for `INFERENCE_NAME`, `DATA_PATH`,
 `MODEL_PATH`, and `ADAPTER_PATH`.
 `MAX_INFERENCE_SAMPLES` limits inference to the first N dataset records.
@@ -65,6 +87,18 @@ export HF_HUB_OFFLINE=0
 export TRANSFORMERS_OFFLINE=0
 export LOCAL_FILES_ONLY=0
 ```
+
+For offline Nano-Omni inference, also cache the external `nvidia/C-RADIOv4-H`
+vision code.
+Run while online using the same `HF_HOME` / `HF_HUB_CACHE` as inference
+(`HF_HOME` defaults to `${CACHE_DIR}/huggingface`):
+
+```bash
+HF_HUB_OFFLINE=0 hf download nvidia/C-RADIOv4-H --include '*.py'
+HF_HUB_OFFLINE=0 hf download nvidia/C-RADIOv4-H --include '*.json'
+```
+
+Separate RADIO weights are not needed.
 
 All inference and eval overrides are environment-only and must precede the
 command, as shown below. Trailing `KEY=VALUE` arguments and positional eval
@@ -196,7 +230,8 @@ only a launcher's documented structural arguments are accepted there.
 
 Rerun the same SFT or LoRA command with `RESUME=1`. Keep the same config,
 inference name, data, model and adapter paths, sample limit and seed, and number
-of ranks used by the interrupted run.
+of ranks used by the interrupted run (`num_nodes`, `MODEL_REPLICAS_PER_NODE`, and
+`NPROC_PER_NODE` when replicas are disabled).
 
 ```bash
 RESUME=1 \
@@ -204,6 +239,29 @@ INFERENCE_CONFIG=avlm/inference/automodel/configs/default_sft_local.yaml \
 num_nodes=2 \
 bash avlm/inference/automodel/slurm/sbatch/sbatch_starter.sh
 ```
+
+### Super-VL: replicas per node (batch and interactive)
+
+For `nemotron_super_vl_hf` (`device_map: auto`), use `MODEL_REPLICAS_PER_NODE` so each
+replica is one process on `GPUS_PER_NODE / replicas` GPUs. Data-parallel world size is
+`num_nodes * MODEL_REPLICAS_PER_NODE`. Set `inference_batch_size` in the YAML for
+tensor batching within each replica (`nemotron_super_vl_hf` and `qwen_hf`; Qwen
+falls back to per-sample `predict` if batched preprocessing or generation fails).
+
+Example: 2 nodes, 2 replicas per node (4 GPUs each), batch size 2 → world size 4 and up
+to 8 samples in flight per step (4 ranks × batch 2):
+
+```bash
+INFERENCE_CONFIG=avlm/inference/automodel/configs/nemotron_super_vl_sft_local.yaml \
+num_nodes=2 \
+MODEL_REPLICAS_PER_NODE=2 \
+bash avlm/inference/automodel/slurm/sbatch/sbatch_starter.sh
+```
+
+`sbatch_starter.sh` forces `NPROC_PER_NODE=1` when `MODEL_REPLICAS_PER_NODE > 1`.
+
+On DGX Station, use `device_map: {"": 0}` instead of `auto` when the full model
+and video inference fit on one GPU.
 
 ## Megatron-Bridge
 
